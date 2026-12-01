@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="매일 공부">
+<meta name="theme-color" content="#f6f5fa">
+<meta name="format-detection" content="telephone=no">
+<title>매일 공부 · 일본어 &amp; 영어</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<style>
+  :root { --bg:#f6f5fa; --card:#ffffff; --text:#1f1b2e; --muted:#6e6884; --line:#e8e3f3; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; padding:0; }
+  body {
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "SF Pro Text", sans-serif;
+    background:var(--bg); color:var(--text); min-height:100dvh;
+    padding:calc(env(safe-area-inset-top) + 26px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    display:flex; justify-content:center;
+  }
+  main { width:100%; max-width:430px; }
+  header { padding:0 4px 18px; }
+  h1 { margin:0 0 6px; font-size:26px; letter-spacing:-0.4px; }
+  .sub { margin:0; font-size:14px; color:var(--muted); }
+  .card {
+    display:block; text-decoration:none; color:inherit; background:var(--card);
+    border:1px solid var(--line); border-radius:20px; padding:18px 18px 16px;
+    margin-bottom:14px; box-shadow:0 6px 18px rgba(48,34,94,0.06);
+    transition:transform .08s ease;
+  }
+  .card:active { transform:scale(0.985); }
+  .top { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .flag { font-size:22px; line-height:1; }
+  .lang { font-size:15px; font-weight:600; color:var(--muted); }
+  .badge {
+    margin-left:auto; font-size:13px; font-weight:700; color:var(--accent);
+    background:var(--soft); border-radius:999px; padding:5px 11px;
+  }
+  .topic { margin:0 0 4px; font-size:21px; font-weight:700; letter-spacing:-0.3px; }
+  .detail { margin:0 0 10px; font-size:14px; line-height:1.45; color:var(--muted); }
+  .meta { margin:0 0 12px; font-size:13px; color:var(--accent); font-weight:600; }
+  .go { display:inline-block; font-size:15px; font-weight:700; color:var(--accent); }
+  .hint {
+    margin:6px 4px 0; font-size:12.5px; line-height:1.6; color:var(--muted);
+    border-top:1px solid var(--line); padding-top:14px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>매일 공부</h1>
+    <p class="sub">12월 2일 (수) · Day 3</p>
+  </header>
+    <a class="card" href="./jp/" style="--accent:#7c5cff;--soft:#ece6ff">
+      <div class="top">
+        <span class="flag">🇯🇵</span>
+        <span class="lang">일본어</span>
+        <span class="badge">Day 3</span>
+      </div>
+      <p class="topic">길 묻기 · 교통</p>
+      <p class="detail">1단계 입문 · 길 묻기 &amp; 전철·버스 교통</p>
+      <p class="meta">단어 30 · 문장 10 · 시험 10문제</p>
+      <span class="go">열기 →</span>
+    </a>
+    <a class="card" href="./en/" style="--accent:#2563eb;--soft:#e8f0fe">
+      <div class="top">
+        <span class="flag">🇺🇸</span>
+        <span class="lang">영어</span>
+        <span class="badge">Day 3</span>
+      </div>
+      <p class="topic">컨디션 · 약속</p>
+      <p class="detail">2단계 일상 회화 · 감정·컨디션 &amp; 약속·일정 잡기</p>
+      <p class="meta">단어 30 · 문장 10 · 시험 10문제</p>
+      <span class="go">열기 →</span>
+    </a>
+  <p class="hint">
+    매일 새벽 5시에 오늘 자로 바뀝니다.<br>
+    지난 날 복습은 각 페이지 위쪽 <b>Day 3 ▾</b> 를 눌러 고르세요.
+  </p>
+</main>
+</body>
+</html>

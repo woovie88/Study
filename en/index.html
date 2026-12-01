@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Day 3 영어 플래시카드 · 단어 30 + 문장 10 + 시험</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #e8f0fe;
+      --text: #1b2234;
+      --muted: #647087;
+      --border: #dfe6f2;
+      --ok: #1ea672;
+      --bad: #e04f5f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "SF Pro Text", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0 18px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .tab-radio { position: fixed; left: -9999px; opacity: 0; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      gap: 8px;
+    }
+    h1 { font-size: 18px; margin: 0; font-weight: 700; white-space: nowrap; }
+    .day-tag {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid var(--border);
+    }
+
+    /* Day selector drawer (tapped from day-tag in header) */
+    .day-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 16px;
+      padding: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(27, 34, 52, 0.08);
+    }
+    #day-menu-toggle:checked ~ .day-drawer { display: flex; }
+    .day-drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 2px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-drawer-close {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .day-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .day-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      user-select: none;
+    }
+    .day-item-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 54px;
+    }
+    .day-num { font-size: 13px; font-weight: 800; color: var(--accent); }
+    .day-date { font-size: 11px; color: var(--muted); }
+    .day-item-mid { flex: 1; min-width: 0; }
+    .day-topic { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .day-status-active {
+      display: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: #fff;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .day-status-idle {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Interactive JS version (Safari) */
+    #interactiveApp { display: none; flex-direction: column; gap: 12px; padding: 0 16px; flex: 1; }
+    body.js-ready #interactiveApp { display: flex; }
+    body.js-ready #staticFallback { display: none; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e3eaf6;
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      padding: 9px 4px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(31, 27, 46, 0.08);
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .bar-bg { flex: 1; height: 6px; background: #dce4f2; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s ease; }
+
+    .stage { perspective: 1100px; flex: 0 0 auto; display: flex; }
+    .card {
+      width: 100%;
+      height: 54dvh;
+      min-height: 400px;
+      max-height: 510px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.26, 1);
+      cursor: pointer;
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(27, 34, 52, 0.08);
+    }
+    .face.back { transform: rotateY(180deg); background: #f9fbff; gap: 12px; }
+    .badge { position: absolute; top: 18px; left: 20px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .done-pill {
+      position: absolute; top: 16px; right: 18px; font-size: 12px; font-weight: 700;
+      color: var(--ok); background: #e7f8f0; padding: 4px 10px; border-radius: 999px; display: none;
+    }
+    .done-pill.show { display: inline-block; }
+    .jp-main { font-size: 32px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+    .jp-main.sentence { font-size: 23px; }
+    .hint { position: absolute; bottom: 18px; font-size: 12px; color: var(--muted); }
+    .reading { font-size: 19px; font-weight: 600; color: var(--accent); line-height: 1.4; }
+    .meaning { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.4; }
+    .sub-jp { font-size: 16px; color: var(--muted); }
+    .note-tip { font-size: 14px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+    .controls { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; }
+    button.btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 14px 10px; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.btn.ok { background: #e7f8f0; border-color: #bfead5; color: var(--ok); }
+    .mini-actions { display: flex; justify-content: center; gap: 16px; font-size: 13px; }
+    .link-btn { border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 8px; }
+
+    /* Interactive Quiz (JS) */
+    .quiz-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 22px;
+      padding: 22px 18px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 10px 28px rgba(27, 34, 52, 0.08);
+    }
+    .quiz-q { font-size: 18px; font-weight: 700; line-height: 1.45; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+    .q-opt {
+      text-align: left; border: 1px solid var(--border); background: #f7f9fd;
+      padding: 13px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .q-opt.correct { background: #e7f8f0; border-color: var(--ok); color: #126b49; }
+    .q-opt.wrong { background: #fdecef; border-color: var(--bad); color: #a12535; }
+    .quiz-feedback { font-size: 14px; font-weight: 600; min-height: 20px; }
+
+    /* Zero-JS QuickLook 1-card-at-a-time view with CSS radio tabs */
+    #staticFallback { display: flex; flex-direction: column; gap: 10px; position: relative; }
+    .top-menu {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e3eaf6;
+      padding: 4px;
+      border-radius: 12px;
+      margin: 0 16px;
+    }
+    .top-menu label {
+      padding: 9px 4px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+    }
+    #tab-words:checked ~ #staticFallback .top-menu label[for="tab-words"],
+    #tab-sentences:checked ~ #staticFallback .top-menu label[for="tab-sentences"],
+    #tab-quiz:checked ~ #staticFallback .top-menu label[for="tab-quiz"] {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(31, 27, 46, 0.08);
+    }
+    .day-panel { display: none; }
+    .panel { display: none; }
+    #tab-words:checked ~ #staticFallback .panel-words,
+    #tab-sentences:checked ~ #staticFallback .panel-sentences,
+    #tab-quiz:checked ~ #staticFallback .panel-quiz {
+      display: block;
+    }
+    #day-3:checked ~ header .day-tag-3 { display: inline-flex; }
+#day-3:checked ~ .day-drawer .day-item-3 { border-color: var(--accent); background: var(--accent-soft); }
+#day-3:checked ~ .day-drawer .day-item-3 .day-status-active { display: inline-block; }
+#day-3:checked ~ .day-drawer .day-item-3 .day-status-idle { display: none; }
+#day-3:checked ~ #staticFallback .day-panel-3 { display: block; }
+    #day-2:checked ~ header .day-tag-2 { display: inline-flex; }
+#day-2:checked ~ .day-drawer .day-item-2 { border-color: var(--accent); background: var(--accent-soft); }
+#day-2:checked ~ .day-drawer .day-item-2 .day-status-active { display: inline-block; }
+#day-2:checked ~ .day-drawer .day-item-2 .day-status-idle { display: none; }
+#day-2:checked ~ #staticFallback .day-panel-2 { display: block; }
+    #day-1:checked ~ header .day-tag-1 { display: inline-flex; }
+#day-1:checked ~ .day-drawer .day-item-1 { border-color: var(--accent); background: var(--accent-soft); }
+#day-1:checked ~ .day-drawer .day-item-1 .day-status-active { display: inline-block; }
+#day-1:checked ~ .day-drawer .day-item-1 .day-status-idle { display: none; }
+#day-1:checked ~ #staticFallback .day-panel-1 { display: block; }
+
+    .swipe-tip {
+      margin: 0 16px;
+      background: var(--accent-soft);
+      color: #1e40af;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .deck-scroll {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      align-items: flex-start;
+    }
+    .deck-scroll::-webkit-scrollbar { display: none; }
+    .slide {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      padding: 6px 16px 14px;
+    }
+    details.one-card {
+      position: relative;
+      width: 100%;
+      height: 54dvh;
+      min-height: 400px;
+      max-height: 510px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 0;
+      box-shadow: 0 10px 28px rgba(27, 34, 52, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    details.one-card summary {
+      list-style: none;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+      outline: none;
+    }
+    details.one-card summary::-webkit-details-marker { display: none; }
+    details.one-card[open] summary {
+      height: auto;
+      min-height: 200px;
+      padding-bottom: 14px;
+    }
+    details.one-card[open] summary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+    .s-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 5px 13px;
+      border-radius: 999px;
+    }
+    .s-badge.quiz { color: #b25200; background: #fff0e0; }
+    .s-jp { font-size: 30px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+    .s-jp.sentence { font-size: 22px; }
+    .s-q { font-size: 18px; font-weight: 700; line-height: 1.45; }
+    .s-choices {
+      width: 100%;
+      text-align: left;
+      background: #f7f9fd;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 15px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+    }
+    .s-hint { font-size: 13px; color: var(--muted); }
+    .s-back {
+      padding: 20px 20px 28px;
+      border-top: 1px solid var(--border);
+      background: #f9fbff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+    .s-reading { font-size: 18px; font-weight: 600; color: var(--accent); line-height: 1.4; }
+    .s-meaning { font-size: 21px; font-weight: 700; color: var(--text); line-height: 1.4; }
+    .s-note { font-size: 14px; color: var(--muted); line-height: 1.45; }
+    .s-close-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <input class="tab-radio" type="checkbox" id="day-menu-toggle">
+    <input class="tab-radio" type="radio" name="day-pick" id="day-3" checked>
+    <input class="tab-radio" type="radio" name="day-pick" id="day-2">
+    <input class="tab-radio" type="radio" name="day-pick" id="day-1">
+    <input class="tab-radio" type="radio" name="ql-tab" id="tab-words" checked>
+    <input class="tab-radio" type="radio" name="ql-tab" id="tab-sentences">
+    <input class="tab-radio" type="radio" name="ql-tab" id="tab-quiz">
+
+    <header>
+      <h1>🇺🇸 영어 플래시카드</h1>
+      <label for="day-menu-toggle" class="day-tag day-tag-3">Day 3 · 컨디션 · 약속 ▾</label>
+      <label for="day-menu-toggle" class="day-tag day-tag-2">Day 2 · 카페/식당/맞장구 ▾</label>
+      <label for="day-menu-toggle" class="day-tag day-tag-1">Day 1 · 일상·여행 청크 ▾</label>
+    </header>
+
+    <div class="day-drawer">
+      <div class="day-drawer-head">
+        <span>📚 날짜별 학습 기록 · 눌러서 복습하기</span>
+        <label for="day-menu-toggle" class="day-drawer-close">닫기 ✕</label>
+      </div>
+      <div class="day-list">
+        <label for="day-3" class="day-item day-item-3">
+          <div class="day-item-left">
+            <span class="day-num">Day 3</span>
+            <span class="day-date">12/02</span>
+          </div>
+          <div class="day-item-mid">
+            <div class="day-topic">2단계 일상 회화 · 감정·컨디션 &amp; 약속·일정 잡기</div>
+            <div class="day-meta">단어 30 · 문장 10 · 시험 10</div>
+          </div>
+          <span class="day-status-active">학습 중 ✓</span>
+          <span class="day-status-idle">복습하기</span>
+        </label>
+        <label for="day-2" class="day-item day-item-2">
+          <div class="day-item-left">
+            <span class="day-num">Day 2</span>
+            <span class="day-date">12/01</span>
+          </div>
+          <div class="day-item-mid">
+            <div class="day-topic">카페·식당 디테일 주문 &amp; 맞장구</div>
+            <div class="day-meta">단어 30 · 문장 10 · 시험 10</div>
+          </div>
+          <span class="day-status-active">학습 중 ✓</span>
+          <span class="day-status-idle">복습하기</span>
+        </label>
+        <label for="day-1" class="day-item day-item-1">
+          <div class="day-item-left">
+            <span class="day-num">Day 1</span>
+            <span class="day-date">11/30</span>
+          </div>
+          <div class="day-item-mid">
+            <div class="day-topic">원어민 일상·여행 핵심 청크</div>
+            <div class="day-meta">단어 30 · 문장 10 · 시험 10</div>
+          </div>
+          <span class="day-status-active">학습 중 ✓</span>
+          <span class="day-status-idle">복습하기</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Interactive JS version (Safari / browser) -->
+    <div id="interactiveApp">
+      <div class="tabs">
+        <button class="tab active" data-mode="words">단어 30개</button>
+        <button class="tab" data-mode="sentences">문장 10개</button>
+        <button class="tab" data-mode="quiz">오늘의 시험</button>
+      </div>
+
+      <div id="studyView">
+        <div class="progress-row" style="margin-bottom:10px;">
+          <span id="counter">1 / 30</span>
+          <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+          <span id="knownCount">외움 0</span>
+        </div>
+        <div class="stage">
+          <div class="card" id="card">
+            <div class="face front">
+              <span class="badge" id="frontType">단어 1</span>
+              <span class="done-pill" id="doneFront">외움 ✓</span>
+              <div class="jp-main" id="frontText"></div>
+              <span class="hint">네모 칸 아무 데나 누르면 뒤집혀요</span>
+            </div>
+            <div class="face back">
+              <span class="badge" id="backType">단어 1</span>
+              <span class="done-pill" id="doneBack">외움 ✓</span>
+              <div class="sub-jp" id="backMain"></div>
+              <div class="reading" id="backReading"></div>
+              <div class="meaning" id="backMeaning"></div>
+              <div class="note-tip" id="backNote"></div>
+              <span class="hint">아무 데나 다시 누르면 앞면으로 돌아가요</span>
+            </div>
+          </div>
+        </div>
+        <div class="controls" style="margin-top:12px;">
+          <button class="btn" id="prevBtn">← 이전</button>
+          <button class="btn ok" id="knownBtn">외웠어요 ✓</button>
+          <button class="btn primary" id="nextBtn">다음 →</button>
+        </div>
+        <div class="mini-actions" style="margin-top:6px;">
+          <button class="link-btn" id="shuffleBtn">🔀 순서 섞기</button>
+          <button class="link-btn" id="resetBtn">↺ 처음부터</button>
+        </div>
+      </div>
+
+      <div id="quizView" style="display:none;">
+        <div class="progress-row" style="margin-bottom:10px;">
+          <span id="qCounter">문제 1 / 10</span>
+          <div class="bar-bg"><div class="bar-fill" id="qBar"></div></div>
+          <span id="qScore">점수 0</span>
+        </div>
+        <div class="quiz-box">
+          <div class="quiz-q" id="qPrompt"></div>
+          <div class="quiz-opts" id="qOpts"></div>
+          <div class="quiz-feedback" id="qFeedback"></div>
+          <button class="btn primary" id="qNextBtn" style="display:none;">다음 문제 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zero-JS version (in-app QuickLook preview) -->
+    <div id="staticFallback">
+      <div class="top-menu">
+        <label for="tab-words">단어 30개</label>
+        <label for="tab-sentences">문장 10개</label>
+        <label for="tab-quiz">오늘의 시험</label>
+      </div>
+      <div class="swipe-tip">👈 옆으로 밀어서 다음 카드 · 네모 칸 아무 데나 눌러 뒤집기</div>
+      <div class="day-panel day-panel-3">
+        <div class="panel panel-words"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 1 / 30</span><div class="s-jp">under the weather</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">언더 더 웨더</div><div class="s-meaning">몸이 좀 찌뿌둥하다, 컨디션이 안 좋다</div><div class="s-note">&quot;I&#x27;m sick&quot;보다 가볍게 컨디션 난조를 말할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 2 / 30</span><div class="s-jp">worn out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">원 아웃</div><div class="s-meaning">녹초가 되다, 완전 지치다</div><div class="s-note">&quot;I&#x27;m tired&quot;보다 훨씬 실감 나는 피곤함</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 3 / 30</span><div class="s-jp">hyped</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">하입트</div><div class="s-meaning">완전 신난, 기대되는</div><div class="s-note">&quot;I&#x27;m so hyped for the trip!&quot;처럼 써요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 4 / 30</span><div class="s-jp">bummed out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">범드 아웃</div><div class="s-meaning">실망한, 기분이 좀 가라앉은</div><div class="s-note">가벼운 아쉬움·실망감을 자연스럽게 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 5 / 30</span><div class="s-jp">stressed out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">스트레스트 아웃</div><div class="s-meaning">스트레스를 잔뜩 받은</div><div class="s-note">&quot;stressed&quot; 뒤에 &quot;out&quot;을 붙이면 구어체 느낌</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 6 / 30</span><div class="s-jp">on the same page</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">온 더 세임 페이지</div><div class="s-meaning">서로 뜻이 통하다, 같은 생각이다</div><div class="s-note">약속·일정 맞출 때 &quot;Are we on the same page?&quot;</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 7 / 30</span><div class="s-jp">play it by ear</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">플레이 잇 바이 이어</div><div class="s-meaning">상황 봐서 정하다</div><div class="s-note">계획을 딱 못 박지 않고 유동적으로 갈 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 8 / 30</span><div class="s-jp">sleep on it</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">슬립 온 잇</div><div class="s-meaning">하룻밤 자고 고민해 보다</div><div class="s-note">바로 결정하기 애매할 때 &quot;Let me sleep on it&quot;</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 9 / 30</span><div class="s-jp">pencil in</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">펜슬 인</div><div class="s-meaning">(일정을) 일단 가볍게 잡아두다</div><div class="s-note">확정은 아니지만 연필로 적어두는 느낌</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 10 / 30</span><div class="s-jp">swamped</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">스왐프트</div><div class="s-meaning">일에 파묻히다, 눈코 뜰 새 없이 바쁘다</div><div class="s-note">&quot;I&#x27;m busy&quot; 대신 &quot;I&#x27;m swamped this week&quot;</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 11 / 30</span><div class="s-jp">free up</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">프리 업</div><div class="s-meaning">(시간이) 비다, 여유가 생기다</div><div class="s-note">&quot;When do you free up?&quot; = 언제 시간 돼?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 12 / 30</span><div class="s-jp">push back</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">푸시 백</div><div class="s-meaning">(일정·약속을) 뒤로 미루다</div><div class="s-note">시간을 늦출 때 &quot;Can we push it back an hour?&quot;</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 13 / 30</span><div class="s-jp">move up</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">무브 업</div><div class="s-meaning">(일정을) 앞당기다</div><div class="s-note">push back의 반대! 시간을 앞으로 당길 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 14 / 30</span><div class="s-jp">flake on</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">플레익 온</div><div class="s-meaning">약속을 바람맞히다, 갑자기 취소하다</div><div class="s-note">&quot;Sorry to flake on you&quot; = 갑자기 못 가서 미안</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 15 / 30</span><div class="s-jp">make it</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">메익 잇</div><div class="s-meaning">(약속에) 가다, 시간을 맞추다</div><div class="s-note">&quot;I can&#x27;t make it today&quot; = 오늘 못 갈 것 같아</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 16 / 30</span><div class="s-jp">run late</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">런 레잇</div><div class="s-meaning">늦다, 지각하고 있다</div><div class="s-note">&quot;I&#x27;m running 10 minutes late&quot; = 10분쯤 늦을 듯</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 17 / 30</span><div class="s-jp">wrap up</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">랩 업</div><div class="s-meaning">마무리하다, 끝내다</div><div class="s-note">일·촬영 등을 &quot;Let&#x27;s wrap it up&quot;으로 마무리</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 18 / 30</span><div class="s-jp">take it easy</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">테익 잇 이지</div><div class="s-meaning">무리하지 말고 쉬다, 진정하다</div><div class="s-note">헤어질 때 &quot;Take it easy!&quot;는 &quot;잘 지내&quot; 느낌</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 19 / 30</span><div class="s-jp">get over</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">겟 오버</div><div class="s-meaning">(감기·실망 등에서) 회복하다, 털어내다</div><div class="s-note">&quot;get over a cold&quot; = 감기가 낫다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 20 / 30</span><div class="s-jp">cheer up</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">치어 업</div><div class="s-meaning">기운 내다</div><div class="s-note">처진 친구에게 &quot;Cheer up!&quot; 대신 이유와 함께 쓰면 더 자연스러움</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 21 / 30</span><div class="s-jp">count me in</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">카운트 미 인</div><div class="s-meaning">나도 끼워 줘, 나도 갈래!</div><div class="s-note">모임·여행 제안에 신나게 합류할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 22 / 30</span><div class="s-jp">I&#x27;m good</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">아임 굿</div><div class="s-meaning">괜찮아요 (거절/충분함)</div><div class="s-note">카페에서 &quot;영수증 드릴까요?&quot;에 &quot;I&#x27;m good, thanks!&quot;</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 23 / 30</span><div class="s-jp">not my thing</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">낫 마이 띵</div><div class="s-meaning">내 취향은 아니다</div><div class="s-note">&quot;I hate it&quot;보다 훨씬 부드러운 취향 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 24 / 30</span><div class="s-jp">totally</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">토털리</div><div class="s-meaning">완전 그렇지, 물론이지</div><div class="s-note">상대 말에 강하게 맞장구칠 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 25 / 30</span><div class="s-jp">I feel you</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">아이 필 유</div><div class="s-meaning">완전 공감해, 무슨 마음인지 알아</div><div class="s-note">친구 하소연에 &quot;I understand&quot;보다 따뜻한 리액션</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 26 / 30</span><div class="s-jp">same here</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">세임 히어</div><div class="s-meaning">나도 마찬가지야</div><div class="s-note">&quot;Me too&quot;보다 성인 회화에서 훨씬 자주 씀</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 27 / 30</span><div class="s-jp">long story short</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">롱 스토리 숏</div><div class="s-meaning">줄여서 말하자면</div><div class="s-note">긴 얘기 결론만 딱 말할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 28 / 30</span><div class="s-jp">out of the blue</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">아웃 오브 더 블루</div><div class="s-meaning">뜬금없이, 갑자기</div><div class="s-note">예고 없이 연락이 오거나 일이 벌어질 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 29 / 30</span><div class="s-jp">in the mood for</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">인 더 무드 포</div><div class="s-meaning">~가 당기다, ~할 기분이다</div><div class="s-note">&quot;I&#x27;m in the mood for ramen&quot; = 라멘 당기네</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 30 / 30</span><div class="s-jp">call off</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">콜 오프</div><div class="s-meaning">(약속·행사를) 취소하다</div><div class="s-note">&quot;cancel&quot; 대신 일상 회화에서 많이 쓰는 구동사</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-sentences"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 1 / 10</span><div class="s-jp sentence">I&#x27;m feeling a bit under the weather today.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">아임 필링 어 빗 언더 더 웨더 투데이</div><div class="s-meaning">오늘 컨디션이 좀 찌뿌둥해요.</div><div class="s-note">&quot;a bit&quot;을 넣으면 아픈 걸 과장하지 않고 자연스러워요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 2 / 10</span><div class="s-jp sentence">I&#x27;m running about 10 minutes late—sorry!</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">아임 러닝 어바웃 텐 미닛츠 레잇, 쏘리!</div><div class="s-meaning">10분 정도 늦을 것 같아요, 미안해요!</div><div class="s-note">&quot;I will be late&quot;보다 지금 가는 중이라는 뉘앙스</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 3 / 10</span><div class="s-jp sentence">Can we push the meeting back to 3?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">캔 위 푸시 더 미팅 백 투 쓰리?</div><div class="s-meaning">회의를 3시로 좀 미룰 수 있을까요?</div><div class="s-note">일정 뒤로 미루기 = push back</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 4 / 10</span><div class="s-jp sentence">Let&#x27;s just play it by ear this weekend.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">렛츠 저스트 플레이 잇 바이 이어 디스 위켄드</div><div class="s-meaning">이번 주말엔 그냥 상황 봐서 정하자.</div><div class="s-note">날씨나 기분에 따라 유동적으로 움직일 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 5 / 10</span><div class="s-jp sentence">I&#x27;m completely swamped until Friday.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">아임 컴플리틀리 스왐프트 언틸 프라이데이</div><div class="s-meaning">금요일까지는 완전히 일에 파묻혀 있어요.</div><div class="s-note">거절할 때 미안함을 담기 좋은 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 6 / 10</span><div class="s-jp sentence">Let me sleep on it and get back to you.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">렛 미 슬립 온 잇 앤 겟 백 투 유</div><div class="s-meaning">하룻밤 고민해 보고 다시 연락할게요.</div><div class="s-note">구매·제안 결정 보류할 때 만능 문장</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 7 / 10</span><div class="s-jp sentence">Wait, you&#x27;re going to Kyoto? Count me in!</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">웨잇, 유어 고잉 투 교토? 카운트 미 인!</div><div class="s-meaning">잠깐, 교토 간다고? 나도 끼워 줘!</div><div class="s-note">즉흥적으로 합류 의사 밝힐 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 8 / 10</span><div class="s-jp sentence">I feel you—Mondays are always rough.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">아이 필 유, 먼데이즈 아 올웨이즈 러프</div><div class="s-meaning">완전 공감해, 월요일은 늘 힘들지.</div><div class="s-note">rough = 힘든, 빡센</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 9 / 10</span><div class="s-jp sentence">Would you like a bag? — No, I&#x27;m good, thanks.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">우주 라익 어 백? — 노, 아임 굿, 땡스</div><div class="s-meaning">봉투 필요하세요? — 아뇨, 괜찮습니다!</div><div class="s-note">편의점·카페에서 정중하고 자연스러운 거절</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 10 / 10</span><div class="s-jp sentence">He texted me completely out of the blue.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">히 텍스티드 미 컴플리틀리 아웃 오브 더 블루</div><div class="s-meaning">그가 완전 뜬금없이 나한테 문자를 보냈어.</div><div class="s-note">연락 뜸하던 사람에게 갑자기 연락 왔을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-quiz"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 1 / 10</span><div class="s-q">몸이 으슬으슬하고 컨디션이 별로일 때 원어민이 흔히 쓰는 표현은?</div><div class="s-choices">1. under the weather<br>2. over the moon<br>3. out of the blue<br>4. on the same page</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">under the weather = 컨디션이 안 좋다, 몸이 찌뿌둥하다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 2 / 10</span><div class="s-q">약속 시간보다 10분 늦고 있다고 문자를 보낼 때 가장 자연스러운 표현은?</div><div class="s-choices">1. I&#x27;m running 10 minutes late.<br>2. I&#x27;m walking 10 minutes late.<br>3. I&#x27;m pushing back 10 minutes.<br>4. I&#x27;m flaking on 10 minutes.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">run late = 늦고 있다 / 지각 중이다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 3 / 10</span><div class="s-q">일정을 &#x27;뒤로 미루다&#x27;와 &#x27;앞당기다&#x27;가 올바르게 짝지어진 것은?</div><div class="s-choices">1. push back · move up<br>2. move up · push back<br>3. call off · wrap up<br>4. free up · pencil in</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">push back = 미루다, move up = 앞당기다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 4 / 10</span><div class="s-q">친구가 &#x27;Let&#x27;s play it by ear&#x27;라고 했다면 무슨 뜻일까요?</div><div class="s-choices">1. 음악 들으면서 가자<br>2. 상황 봐서 정하자<br>3. 지금 당장 예약하자<br>4. 약속을 취소하자</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">play it by ear = (악보 없이 귀로 치듯) 상황 봐서 유동적으로 정하다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 5 / 10</span><div class="s-q">결정을 내리기 전 &#x27;하룻밤 자고 고민해 볼게&#x27;라고 할 때 쓰는 표현은?</div><div class="s-choices">1. sleep on it<br>2. get over it<br>3. wrap it up<br>4. count me in</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">sleep on it = 하룻밤 자면서 생각해 보다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 6 / 10</span><div class="s-q">카페에서 점원이 &#x27;Would you like a receipt?&#x27;라고 물었을 때 &#x27;괜찮아요(필요 없어요)&#x27;라는 자연스러운 답은?</div><div class="s-choices">1. I&#x27;m good, thanks.<br>2. I&#x27;m worn out.<br>3. I feel you.<br>4. Not my thing.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">I&#x27;m good, thanks = 괜찮아요, 됐습니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 7 / 10</span><div class="s-q">이번 주에 일이 너무 많아서 눈코 뜰 새 없이 바쁠 때 쓰는 단어는?</div><div class="s-choices">1. hyped<br>2. swamped<br>3. bummed out<br>4. same here</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">swamped = 일에 파묻힌, 엄청 바쁜</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 8 / 10</span><div class="s-q">상대방의 힘든 이야기에 &#x27;완전 공감해, 무슨 마음인지 알아&#x27;라고 반응할 때 쓰는 말은?</div><div class="s-choices">1. I feel you.<br>2. Count me in.<br>3. Take it easy.<br>4. Out of the blue.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">I feel you = 완전 공감해</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 9 / 10</span><div class="s-q">어느 날 &#x27;갑자기, 뜬금없이&#x27; 연락이 왔을 때 쓰는 표현은?</div><div class="s-choices">1. on the same page<br>2. long story short<br>3. out of the blue<br>4. in the mood for</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">out of the blue = (마른하늘에 날벼락처럼) 갑자기, 뜬금없이</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 10 / 10</span><div class="s-q">약속에 &#x27;갈 수 있다 / 시간을 맞출 수 있다&#x27;를 뜻하는 간단한 표현은?</div><div class="s-choices">1. make it<br>2. call off<br>3. flake on<br>4. pencil in</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">make it = (약속·자리에) 가다, 참석하다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+      </div>
+      <div class="day-panel day-panel-2">
+        <div class="panel panel-words"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 1 / 30</span><div class="s-jp">can I get ...?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[캔 아이 겟]</div><div class="s-meaning">~ 주시겠어요? · I want보다 훨씬 부드러운 원어민 최애 주문 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 2 / 30</span><div class="s-jp">on the side</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[온 더 사이드]</div><div class="s-meaning">따로 담아 주세요 · 소스·드레싱·얼음 등을 따로 달라고 할 때 필수</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 3 / 30</span><div class="s-jp">go with ...</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[고 위드]</div><div class="s-meaning">~로 할게요 · 메뉴나 옵션을 최종 결정할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 4 / 30</span><div class="s-jp">run out of</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[런 아웃 오브]</div><div class="s-meaning">~가 다 떨어지다 · 재료·배터리·시간이 바닥났을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 5 / 30</span><div class="s-jp">cut back on</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[컷 백 온]</div><div class="s-meaning">~을 줄이다 · 커피·설탕·지출 등을 의식적으로 줄일 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 6 / 30</span><div class="s-jp">pick up</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[픽 업]</div><div class="s-meaning">픽업하다 / 사 가다 · 주문한 음식을 찾거나 길에 사 갈 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 7 / 30</span><div class="s-jp">hang out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[행 아웃]</div><div class="s-meaning">어울려 놀다 · 친구와 부담 없이 만나 시간 보낼 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 8 / 30</span><div class="s-jp">catch up</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[캐치 업]</div><div class="s-meaning">밀린 안부를 나누다 · 오랜만에 만나 근황 얘기할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 9 / 30</span><div class="s-jp">look forward to</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[룩 포워드 투]</div><div class="s-meaning">~을 기대하다 · 여행·만남을 설레며 기다릴 때 (+명사/-ing)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 10 / 30</span><div class="s-jp">end up -ing</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[엔드 업]</div><div class="s-meaning">결국 ~하게 되다 · 계획과 다르게 흘러가서 결국 뭔가를 했을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 11 / 30</span><div class="s-jp">feel like -ing</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[필 라이크]</div><div class="s-meaning">~하고 싶다 · want보다 자연스럽게 &#x27;뭐가 땡긴다&#x27; 말할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 12 / 30</span><div class="s-jp">it depends</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[잇 디펜즈]</div><div class="s-meaning">상황에 따라 달라요 · 단정 짓기 애매할 때 가장 자연스러운 답</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 13 / 30</span><div class="s-jp">I&#x27;m down</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[아임 다운]</div><div class="s-meaning">나 좋아 / 콜! · 상대 제안에 신나게 동의할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 14 / 30</span><div class="s-jp">you bet</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[유 벳]</div><div class="s-meaning">물론이지 / 천만에요 · 고맙다는 말이나 부탁에 밝게 답할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 15 / 30</span><div class="s-jp">fair enough</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[페어 이너프]</div><div class="s-meaning">그럴 만하네 / 납득돼 · 상대 이유를 듣고 고개를 끄덕일 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 16 / 30</span><div class="s-jp">my bad</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[마이 배드]</div><div class="s-meaning">내 실수야 / 미안 · 가벼운 실수를 쿨하게 인정할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 17 / 30</span><div class="s-jp">no rush</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[노 러시]</div><div class="s-meaning">천천히 해 / 급할 거 없어 · 상대를 편하게 해 줄 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 18 / 30</span><div class="s-jp">keep an eye on</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[킵 언 아이 온]</div><div class="s-meaning">~을 잠깐 봐주다 · 자리 비울 때 짐·가방 봐달라고 할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 19 / 30</span><div class="s-jp">get used to</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[겟 유즈드 투]</div><div class="s-meaning">~에 익숙해지다 · 낯선 환경·시차·음식에 적응할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 20 / 30</span><div class="s-jp">turn out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[턴 아웃]</div><div class="s-meaning">결국 ~로 드러나다 · 예상과 다른 결과가 나왔을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 21 / 30</span><div class="s-jp">check out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[체크 아웃]</div><div class="s-meaning">한번 가보다 / 확인하다 · 핫플·영상·메뉴를 구경해 보라고 할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 22 / 30</span><div class="s-jp">show up</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[쇼 업]</div><div class="s-meaning">나타나다 / 도착하다 · 약속 장소에 모습을 드러낼 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 23 / 30</span><div class="s-jp">call it a day</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[콜 잇 어 데이]</div><div class="s-meaning">오늘 일은 여기까지 하다 · 작업·촬영·공부를 마무리할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 24 / 30</span><div class="s-jp">be into ...</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[비 인투]</div><div class="s-meaning">~에 푹 빠져 있다 · 취미나 관심사 말할 때 (like보다 생생함)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 25 / 30</span><div class="s-jp">a bit pricey</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[어 빗 프라이시]</div><div class="s-meaning">좀 비싼 편이다 · expensive보다 부드럽게 가격 부담 말할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 26 / 30</span><div class="s-jp">top-notch</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[탑 낫치]</div><div class="s-meaning">최고 수준의 / 일품인 · 음식·서비스·영상이 정말 훌륭할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 27 / 30</span><div class="s-jp">chill</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[칠]</div><div class="s-meaning">편안한 / 느긋한 · 분위기나 사람이 부담 없고 여유로울 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 28 / 30</span><div class="s-jp">packed</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[팩드]</div><div class="s-meaning">발 디딜 틈 없이 붐비는 · crowded보다 생생한 원어민 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 29 / 30</span><div class="s-jp">starving</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[스타빙]</div><div class="s-meaning">배고파 죽겠다 · hungry 대신 일상에서 훨씬 많이 쓰는 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 30 / 30</span><div class="s-jp">I&#x27;m stuffed</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">[아임 스터프트]</div><div class="s-meaning">배불러 터지겠다 · I&#x27;m full보다 식사 후 실감 나는 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-sentences"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 1 / 10</span><div class="s-jp sentence">Can I get an oat latte with less ice?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[캔 아이 겟 언 오트 라떼 위드 레스 아이스]</div><div class="s-meaning">오트 라떼 얼음 적게 해서 주시겠어요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 2 / 10</span><div class="s-jp sentence">Could I get the dressing on the side?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[쿠드 아이 겟 더 드레싱 온 더 사이드]</div><div class="s-meaning">드레싱은 따로 주실 수 있나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 3 / 10</span><div class="s-jp sentence">I&#x27;ll go with the pasta, please.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[아일 고 위드 더 파스타, 플리즈]</div><div class="s-meaning">저는 파스타로 할게요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 4 / 10</span><div class="s-jp sentence">I don&#x27;t feel like cooking tonight.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[아이 돈 필 라이크 쿠킹 투나잇]</div><div class="s-meaning">오늘 밤은 요리할 기분이 아니네요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 5 / 10</span><div class="s-jp sentence">Let&#x27;s catch up over coffee sometime!</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[렛츠 캐치 업 오버 커피 썸타임]</div><div class="s-meaning">언제 커피 한잔하면서 근황 나눠요!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 6 / 10</span><div class="s-jp sentence">It&#x27;s a bit pricey, but the quality is top-notch.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[잇츠 어 빗 프라이시, 벗 더 퀄리티 이즈 탑 낫치]</div><div class="s-meaning">좀 비싸긴 한데 퀄리티가 최고예요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 7 / 10</span><div class="s-jp sentence">Could you keep an eye on my bag for a sec?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[쿠드 유 킵 언 아이 온 마이 백 포 어 섹]</div><div class="s-meaning">잠깐 제 가방 좀 봐주실 수 있어요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 8 / 10</span><div class="s-jp sentence">Sorry, my bad! I got the time wrong.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[쏘리, 마이 배드! 아이 갓 더 타임 롱]</div><div class="s-meaning">죄송해요, 제 실수예요! 시간을 잘못 알았네요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 9 / 10</span><div class="s-jp sentence">Let&#x27;s call it a day and grab dinner.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[렛츠 콜 잇 어 데이 앤 그랩 디너]</div><div class="s-meaning">오늘은 여기까지 하고 저녁 먹으러 가요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 10 / 10</span><div class="s-jp sentence">I&#x27;m starving—let&#x27;s check out that new spot.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">[아임 스타빙—렛츠 체크 아웃 댓 뉴 스팟]</div><div class="s-meaning">배고파 죽겠어요, 저 새로 생긴 곳 가봐요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-quiz"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 1 / 10</span><div class="s-q">카페에서 소스를 따로 달라고 요청할 때 쓰는 표현은?</div><div class="s-choices">1. on the side<br>2. out of stock<br>3. call it a day<br>4. in a hurry</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">on the side = 따로 담아 주세요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 2 / 10</span><div class="s-q">메뉴를 고르다가 &#x27;저는 파스타로 할게요&#x27;라고 말할 때 가장 자연스러운 것은?</div><div class="s-choices">1. I&#x27;ll go with the pasta.<br>2. I&#x27;ll run out of the pasta.<br>3. I&#x27;ll end up the pasta.<br>4. I&#x27;ll show up the pasta.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">go with ~ = ~로 정하다/고르다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 3 / 10</span><div class="s-q">친구가 &#x27;이번 주말에 한강 갈래?&#x27; 했을 때 &#x27;나 좋아, 콜!&#x27;에 해당하는 표현은?</div><div class="s-choices">1. My bad.<br>2. I&#x27;m down!<br>3. I&#x27;m stuffed.<br>4. No rush.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">I&#x27;m down! = 나 좋아 / 참여할래!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 4 / 10</span><div class="s-q">카페에서 잠깐 화장실 갈 때 &#x27;제 가방 좀 봐주실 수 있어요?&#x27;는?</div><div class="s-choices">1. keep an eye on my bag<br>2. cut back on my bag<br>3. get used to my bag<br>4. turn out my bag</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">keep an eye on ~ = ~을 잠깐 봐주다/주시하다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 5 / 10</span><div class="s-q">오랜만에 만난 지인에게 &#x27;밀린 근황 얘기 좀 하자!&#x27;고 할 때 쓰는 구동사는?</div><div class="s-choices">1. catch up<br>2. call it a day<br>3. run out of<br>4. pack up</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">catch up = 밀린 안부·근황을 나누다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 6 / 10</span><div class="s-q">&#x27;요즘 커피를 좀 줄이려고 해&#x27;에서 &#x27;줄이다&#x27;에 해당하는 표현은?</div><div class="s-choices">1. look forward to<br>2. cut back on<br>3. check out<br>4. feel like</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">cut back on ~ = ~의 섭취·지출을 줄이다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 7 / 10</span><div class="s-q">가게가 &#x27;발 디딜 틈 없이 붐빈다&#x27;를 원어민처럼 생생하게 말하면?</div><div class="s-choices">1. It&#x27;s chill.<br>2. It&#x27;s packed.<br>3. It&#x27;s stuffed.<br>4. It&#x27;s pricey.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">packed = 꽉 차서 붐비는</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 8 / 10</span><div class="s-q">작업을 마무리하며 &#x27;오늘은 여기까지 하자!&#x27;라고 말할 때 쓰는 표현은?</div><div class="s-choices">1. Let&#x27;s call it a day.<br>2. Let&#x27;s hang out.<br>3. Fair enough.<br>4. You bet.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">call it a day = 오늘 일은 여기까지 하다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 9 / 10</span><div class="s-q">&#x27;I&#x27;m really into color grading.&#x27;의 알맞은 뜻은?</div><div class="s-choices">1. 색보정은 이제 그만하고 싶어요.<br>2. 색보정에 푹 빠져 있어요.<br>3. 색보정이 좀 비싼 편이에요.<br>4. 색보정에 익숙해지고 있어요.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">be into ~ = ~에 푹 빠져 있다 / 좋아하다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 10 / 10</span><div class="s-q">식사를 배부르게 마치고 &#x27;배불러 터지겠다&#x27;라고 할 때 쓰는 표현은?</div><div class="s-choices">1. I&#x27;m starving.<br>2. I&#x27;m stuffed.<br>3. My bad.<br>4. It depends.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">I&#x27;m stuffed = 배불러 죽겠다 (starving은 배고파 죽겠다)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+      </div>
+      <div class="day-panel day-panel-1">
+        <div class="panel panel-words"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 1 / 30</span><div class="s-jp">for here or to go</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">포 히어 오어 투 고</div><div class="s-meaning">매장에서 드세요, 포장해 가세요?</div><div class="s-note">카페·패스트푸드점 필수 질문!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 2 / 30</span><div class="s-jp">I&#x27;ll have ...</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">아일 해브 ...</div><div class="s-meaning">~로 할게요 (주문할 때)</div><div class="s-note">&quot;I want&quot;보다 훨씬 자연스러운 주문 표현</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 3 / 30</span><div class="s-jp">check, please</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">첵, 플리즈</div><div class="s-meaning">계산서 주세요</div><div class="s-note">미국 식당에서 가장 흔한 계산 요청</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 4 / 30</span><div class="s-jp">no worries</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">노 워리즈</div><div class="s-meaning">괜찮아요 / 천만에요</div><div class="s-note">&quot;You&#x27;re welcome&quot; 대신 원어민이 정말 자주 써요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 5 / 30</span><div class="s-jp">sounds good</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">사운즈 굿</div><div class="s-meaning">좋아요 / 그렇게 하죠</div><div class="s-note">제안에 가볍게 동의할 때 만능</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 6 / 30</span><div class="s-jp">make sense</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">메익 센스</div><div class="s-meaning">이해가 되다 / 말이 되다</div><div class="s-note">&quot;That makes sense&quot; = 아, 그렇군요!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 7 / 30</span><div class="s-jp">figure out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">피겨 아웃</div><div class="s-meaning">알아내다 / 해결하다</div><div class="s-note">&quot;I&#x27;ll figure it out&quot; = 내가 알아서 해볼게</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 8 / 30</span><div class="s-jp">head out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">헤드 아웃</div><div class="s-meaning">출발하다 / 나가다</div><div class="s-note">&quot;Let&#x27;s head out&quot; = 이제 나가자</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 9 / 30</span><div class="s-jp">drop by</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">드랍 바이</div><div class="s-meaning">잠깐 들르다</div><div class="s-note">가볍게 방문할 때 &quot;visit&quot;보다 자연스러움</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 10 / 30</span><div class="s-jp">grab a bite</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">그랩 어 바이트</div><div class="s-meaning">간단히 뭐 좀 먹다</div><div class="s-note">점심·간식 가볍게 먹을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 11 / 30</span><div class="s-jp">run into</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">런 인투</div><div class="s-meaning">우연히 마주치다</div><div class="s-note">길에서 아는 사람 만났을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 12 / 30</span><div class="s-jp">on the way</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">온 더 웨이</div><div class="s-meaning">가는 길에 / 오고 있는 중</div><div class="s-note">&quot;I&#x27;m on my way&quot; = 지금 가고 있어요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 13 / 30</span><div class="s-jp">right away</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">라잇 어웨이</div><div class="s-meaning">당장 / 바로</div><div class="s-note">&quot;immediately&quot;보다 회화에서 훨씬 많이 씀</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 14 / 30</span><div class="s-jp">in a hurry</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">인 어 허리</div><div class="s-meaning">서두르는 / 급한</div><div class="s-note">&quot;I&#x27;m in a hurry&quot; = 저 지금 좀 급해요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 15 / 30</span><div class="s-jp">check in</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">첵 인</div><div class="s-meaning">체크인하다 / 안부 확인하다</div><div class="s-note">호텔·공항뿐 아니라 안부 물을 때도 씀</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 16 / 30</span><div class="s-jp">receipt</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">리시트 (p는 묵음!)</div><div class="s-meaning">영수증</div><div class="s-note">&#x27;리셉트&#x27;가 아니라 &#x27;리시트&#x27;라고 발음해요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 17 / 30</span><div class="s-jp">available</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">어베일러블</div><div class="s-meaning">이용 가능한 / 시간 되는</div><div class="s-note">자리·시간·재고 있는지 물을 때 필수</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 18 / 30</span><div class="s-jp">recommend</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">레커멘드</div><div class="s-meaning">추천하다</div><div class="s-note">맛집·메뉴 추천받을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 19 / 30</span><div class="s-jp">reservation</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">레저베이션</div><div class="s-meaning">예약</div><div class="s-note">&quot;I have a reservation&quot; = 예약했어요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 20 / 30</span><div class="s-jp">restroom</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">레스트룸</div><div class="s-meaning">화장실 (밖·매장)</div><div class="s-note">식당·공공장소에선 &quot;toilet&quot;보다 정중함</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 21 / 30</span><div class="s-jp">worth it</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">워쓰 잇</div><div class="s-meaning">가치가 있는 / 돈 안 아까운</div><div class="s-note">&quot;It&#x27;s totally worth it&quot; = 진짜 할 만해요!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 22 / 30</span><div class="s-jp">crowded</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">크라우디드</div><div class="s-meaning">사람이 붐비는</div><div class="s-note">맛집·지하철 붐빌 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 23 / 30</span><div class="s-jp">cozy</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">코지</div><div class="s-meaning">아늑한 / 포근한</div><div class="s-note">분위기 좋은 카페나 숙소 칭찬할 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 24 / 30</span><div class="s-jp">jet lag</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">젯 랙</div><div class="s-meaning">시차 적응 피로</div><div class="s-note">해외여행 첫날 꼭 쓰게 되는 단어</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 25 / 30</span><div class="s-jp">carry-on</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">캐리 온</div><div class="s-meaning">기내 반입 수하물</div><div class="s-note">부치는 짐(checked bag)과 구분</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 26 / 30</span><div class="s-jp">boarding pass</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">보딩 패스</div><div class="s-meaning">탑승권</div><div class="s-note">공항 검색대·탑승구에서 자주 듣는 말</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 27 / 30</span><div class="s-jp">split the bill</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">스플릿 더 빌</div><div class="s-meaning">각자 계산하다 (더치페이)</div><div class="s-note">&quot;Dutch pay&quot;는 콩글리시!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 28 / 30</span><div class="s-jp">sold out</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">솔드 아웃</div><div class="s-meaning">매진된 / 다 팔린</div><div class="s-note">인기 메뉴·티켓 품절됐을 때</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 29 / 30</span><div class="s-jp">take your time</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">테익 유어 타임</div><div class="s-meaning">천천히 하세요</div><div class="s-note">상대가 서두를 때 배려하는 따뜻한 말</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 30 / 30</span><div class="s-jp">catch you later</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 뉘앙스가 나와요</span></summary><div class="s-back"><div class="s-reading">캐치 유 레이터</div><div class="s-meaning">나중에 또 봐!</div><div class="s-note">&quot;Bye&quot;보다 자연스럽고 친근한 작별 인사</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-sentences"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 1 / 10</span><div class="s-jp sentence">I&#x27;ll have an iced americano, to go please.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">아일 해브 언 아이스트 아메리카노, 투 고 플리즈.</div><div class="s-meaning">아이스 아메리카노 한 잔 포장으로 주세요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 2 / 10</span><div class="s-jp sentence">Do you have a table available for two?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">두 유 해브 어 테이블 어베일러블 포 투?</div><div class="s-meaning">두 명 앉을 자리 있나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 3 / 10</span><div class="s-jp sentence">What do you recommend here?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">왓 두 유 레커멘드 히어?</div><div class="s-meaning">여기 뭐가 제일 맛있어요(추천하시나요)?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 4 / 10</span><div class="s-jp sentence">Could we split the bill?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">쿠드 위 스플릿 더 빌?</div><div class="s-meaning">따로 계산할 수 있을까요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 5 / 10</span><div class="s-jp sentence">Excuse me, where is the restroom?</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">익스큐즈 미, 웨어 이즈 더 레스트룸?</div><div class="s-meaning">실례지만 화장실이 어디 있나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 6 / 10</span><div class="s-jp sentence">I&#x27;m on my way right now.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">아임 온 마이 웨이 라잇 나우.</div><div class="s-meaning">지금 바로 가는 중이에요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 7 / 10</span><div class="s-jp sentence">This place is super cozy.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">디스 플레이스 이즈 수퍼 코지.</div><div class="s-meaning">여기 분위기 진짜 아늑하고 좋다.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 8 / 10</span><div class="s-jp sentence">Let&#x27;s grab a bite before we head out.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">렛츠 그랩 어 바이트 비포 위 헤드 아웃.</div><div class="s-meaning">출발하기 전에 뭐 좀 간단히 먹자.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 9 / 10</span><div class="s-jp sentence">That makes total sense!</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">댓 메익스 토탈 센스!</div><div class="s-meaning">아, 이제 완벽히 이해됐어요!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 10 / 10</span><div class="s-jp sentence">No worries, take your time.</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 포인트가 나와요</span></summary><div class="s-back"><div class="s-reading">노 워리즈, 테익 유어 타임.</div><div class="s-meaning">괜찮아요, 천천히 하세요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-quiz"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 1 / 10</span><div class="s-q">카페에서 직원이 &quot;For here or to go?&quot;라고 물을 때 뜻은?</div><div class="s-choices">1. 카드인가요 현금인가요?<br>2. 매장에서 드시나요, 포장인가요?<br>3. 사이즈 업 하실래요?<br>4. 영수증 드릴까요?</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">To go, please.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 2 / 10</span><div class="s-q">&quot;더치페이(각자 계산) 할 수 있을까요?&quot;를 자연스럽게 말하면?</div><div class="s-choices">1. Could we Dutch pay?<br>2. Could we split the bill?<br>3. Could we head out?<br>4. Could we run into?</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">split the bill</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 3 / 10</span><div class="s-q">「receipt」의 올바른 발음과 뜻은?</div><div class="s-choices">1. 리셉트 — 접수처<br>2. 리시트 — 영수증<br>3. 리코멘드 — 추천<br>4. 리저베이션 — 예약</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">리시트 (p는 묵음)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 4 / 10</span><div class="s-q">상대 설명을 듣고 &quot;아, 완전 이해돼요!&quot;라고 할 때?</div><div class="s-choices">1. That makes total sense!<br>2. That is sold out!<br>3. I&#x27;m in a hurry!<br>4. Let&#x27;s grab a bite!</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">That makes total sense!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 5 / 10</span><div class="s-q">&quot;잠깐 들르다&quot;를 뜻하는 자연스러운 표현은?</div><div class="s-choices">1. drop by<br>2. figure out<br>3. check in<br>4. jet lag</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">drop by</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 6 / 10</span><div class="s-q">식당에서 &quot;여기는 뭐가 맛있어요(추천해요)?&quot;는?</div><div class="s-choices">1. Where is the restroom?<br>2. What do you recommend here?<br>3. Check, please.<br>4. Is it crowded?</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">What do you recommend here?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 7 / 10</span><div class="s-q">「It&#x27;s totally worth it.」의 뜻은?</div><div class="s-choices">1. 지금 바로 가는 중이에요.<br>2. 완전 가볼 만한 가치가 있어요.<br>3. 사람이 너무 많아요.<br>4. 다 매진됐어요.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">worth it</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 8 / 10</span><div class="s-q">친구가 사과할 때 &quot;괜찮아, 천천히 해&quot;라고 답하려면?</div><div class="s-choices">1. No worries, take your time.<br>2. Sounds good, head out.<br>3. Catch you later.<br>4. Carry-on only.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">No worries, take your time.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 9 / 10</span><div class="s-q">&quot;간단히 뭐 좀 먹자&quot;에 알맞은 표현은?</div><div class="s-choices">1. Let&#x27;s grab a bite.<br>2. Let&#x27;s check in.<br>3. Let&#x27;s run into.<br>4. Let&#x27;s boarding pass.</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">grab a bite</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 10 / 10</span><div class="s-q">기내에 직접 들고 타는 가방을 뜻하는 단어는?</div><div class="s-choices">1. reservation<br>2. carry-on<br>3. cozy<br>4. receipt</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">carry-on</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.body.classList.add("js-ready");
+
+    const ALL_DAYS = [{"day": 3, "date": "2026-12-02", "label": "컨디션 · 약속", "topic": "2단계 일상 회화 · 감정·컨디션 & 약속·일정 잡기", "words": [{"id": "w1", "type": "단어", "en": "under the weather", "reading": "언더 더 웨더", "meaning": "몸이 좀 찌뿌둥하다, 컨디션이 안 좋다", "note": "\"I'm sick\"보다 가볍게 컨디션 난조를 말할 때"}, {"id": "w2", "type": "단어", "en": "worn out", "reading": "원 아웃", "meaning": "녹초가 되다, 완전 지치다", "note": "\"I'm tired\"보다 훨씬 실감 나는 피곤함"}, {"id": "w3", "type": "단어", "en": "hyped", "reading": "하입트", "meaning": "완전 신난, 기대되는", "note": "\"I'm so hyped for the trip!\"처럼 써요"}, {"id": "w4", "type": "단어", "en": "bummed out", "reading": "범드 아웃", "meaning": "실망한, 기분이 좀 가라앉은", "note": "가벼운 아쉬움·실망감을 자연스럽게 표현"}, {"id": "w5", "type": "단어", "en": "stressed out", "reading": "스트레스트 아웃", "meaning": "스트레스를 잔뜩 받은", "note": "\"stressed\" 뒤에 \"out\"을 붙이면 구어체 느낌"}, {"id": "w6", "type": "단어", "en": "on the same page", "reading": "온 더 세임 페이지", "meaning": "서로 뜻이 통하다, 같은 생각이다", "note": "약속·일정 맞출 때 \"Are we on the same page?\""}, {"id": "w7", "type": "단어", "en": "play it by ear", "reading": "플레이 잇 바이 이어", "meaning": "상황 봐서 정하다", "note": "계획을 딱 못 박지 않고 유동적으로 갈 때"}, {"id": "w8", "type": "단어", "en": "sleep on it", "reading": "슬립 온 잇", "meaning": "하룻밤 자고 고민해 보다", "note": "바로 결정하기 애매할 때 \"Let me sleep on it\""}, {"id": "w9", "type": "단어", "en": "pencil in", "reading": "펜슬 인", "meaning": "(일정을) 일단 가볍게 잡아두다", "note": "확정은 아니지만 연필로 적어두는 느낌"}, {"id": "w10", "type": "단어", "en": "swamped", "reading": "스왐프트", "meaning": "일에 파묻히다, 눈코 뜰 새 없이 바쁘다", "note": "\"I'm busy\" 대신 \"I'm swamped this week\""}, {"id": "w11", "type": "단어", "en": "free up", "reading": "프리 업", "meaning": "(시간이) 비다, 여유가 생기다", "note": "\"When do you free up?\" = 언제 시간 돼?"}, {"id": "w12", "type": "단어", "en": "push back", "reading": "푸시 백", "meaning": "(일정·약속을) 뒤로 미루다", "note": "시간을 늦출 때 \"Can we push it back an hour?\""}, {"id": "w13", "type": "단어", "en": "move up", "reading": "무브 업", "meaning": "(일정을) 앞당기다", "note": "push back의 반대! 시간을 앞으로 당길 때"}, {"id": "w14", "type": "단어", "en": "flake on", "reading": "플레익 온", "meaning": "약속을 바람맞히다, 갑자기 취소하다", "note": "\"Sorry to flake on you\" = 갑자기 못 가서 미안"}, {"id": "w15", "type": "단어", "en": "make it", "reading": "메익 잇", "meaning": "(약속에) 가다, 시간을 맞추다", "note": "\"I can't make it today\" = 오늘 못 갈 것 같아"}, {"id": "w16", "type": "단어", "en": "run late", "reading": "런 레잇", "meaning": "늦다, 지각하고 있다", "note": "\"I'm running 10 minutes late\" = 10분쯤 늦을 듯"}, {"id": "w17", "type": "단어", "en": "wrap up", "reading": "랩 업", "meaning": "마무리하다, 끝내다", "note": "일·촬영 등을 \"Let's wrap it up\"으로 마무리"}, {"id": "w18", "type": "단어", "en": "take it easy", "reading": "테익 잇 이지", "meaning": "무리하지 말고 쉬다, 진정하다", "note": "헤어질 때 \"Take it easy!\"는 \"잘 지내\" 느낌"}, {"id": "w19", "type": "단어", "en": "get over", "reading": "겟 오버", "meaning": "(감기·실망 등에서) 회복하다, 털어내다", "note": "\"get over a cold\" = 감기가 낫다"}, {"id": "w20", "type": "단어", "en": "cheer up", "reading": "치어 업", "meaning": "기운 내다", "note": "처진 친구에게 \"Cheer up!\" 대신 이유와 함께 쓰면 더 자연스러움"}, {"id": "w21", "type": "단어", "en": "count me in", "reading": "카운트 미 인", "meaning": "나도 끼워 줘, 나도 갈래!", "note": "모임·여행 제안에 신나게 합류할 때"}, {"id": "w22", "type": "단어", "en": "I'm good", "reading": "아임 굿", "meaning": "괜찮아요 (거절/충분함)", "note": "카페에서 \"영수증 드릴까요?\"에 \"I'm good, thanks!\""}, {"id": "w23", "type": "단어", "en": "not my thing", "reading": "낫 마이 띵", "meaning": "내 취향은 아니다", "note": "\"I hate it\"보다 훨씬 부드러운 취향 표현"}, {"id": "w24", "type": "단어", "en": "totally", "reading": "토털리", "meaning": "완전 그렇지, 물론이지", "note": "상대 말에 강하게 맞장구칠 때"}, {"id": "w25", "type": "단어", "en": "I feel you", "reading": "아이 필 유", "meaning": "완전 공감해, 무슨 마음인지 알아", "note": "친구 하소연에 \"I understand\"보다 따뜻한 리액션"}, {"id": "w26", "type": "단어", "en": "same here", "reading": "세임 히어", "meaning": "나도 마찬가지야", "note": "\"Me too\"보다 성인 회화에서 훨씬 자주 씀"}, {"id": "w27", "type": "단어", "en": "long story short", "reading": "롱 스토리 숏", "meaning": "줄여서 말하자면", "note": "긴 얘기 결론만 딱 말할 때"}, {"id": "w28", "type": "단어", "en": "out of the blue", "reading": "아웃 오브 더 블루", "meaning": "뜬금없이, 갑자기", "note": "예고 없이 연락이 오거나 일이 벌어질 때"}, {"id": "w29", "type": "단어", "en": "in the mood for", "reading": "인 더 무드 포", "meaning": "~가 당기다, ~할 기분이다", "note": "\"I'm in the mood for ramen\" = 라멘 당기네"}, {"id": "w30", "type": "단어", "en": "call off", "reading": "콜 오프", "meaning": "(약속·행사를) 취소하다", "note": "\"cancel\" 대신 일상 회화에서 많이 쓰는 구동사"}], "sentences": [{"id": "s1", "type": "문장", "en": "I'm feeling a bit under the weather today.", "reading": "아임 필링 어 빗 언더 더 웨더 투데이", "meaning": "오늘 컨디션이 좀 찌뿌둥해요.", "note": "\"a bit\"을 넣으면 아픈 걸 과장하지 않고 자연스러워요"}, {"id": "s2", "type": "문장", "en": "I'm running about 10 minutes late—sorry!", "reading": "아임 러닝 어바웃 텐 미닛츠 레잇, 쏘리!", "meaning": "10분 정도 늦을 것 같아요, 미안해요!", "note": "\"I will be late\"보다 지금 가는 중이라는 뉘앙스"}, {"id": "s3", "type": "문장", "en": "Can we push the meeting back to 3?", "reading": "캔 위 푸시 더 미팅 백 투 쓰리?", "meaning": "회의를 3시로 좀 미룰 수 있을까요?", "note": "일정 뒤로 미루기 = push back"}, {"id": "s4", "type": "문장", "en": "Let's just play it by ear this weekend.", "reading": "렛츠 저스트 플레이 잇 바이 이어 디스 위켄드", "meaning": "이번 주말엔 그냥 상황 봐서 정하자.", "note": "날씨나 기분에 따라 유동적으로 움직일 때"}, {"id": "s5", "type": "문장", "en": "I'm completely swamped until Friday.", "reading": "아임 컴플리틀리 스왐프트 언틸 프라이데이", "meaning": "금요일까지는 완전히 일에 파묻혀 있어요.", "note": "거절할 때 미안함을 담기 좋은 표현"}, {"id": "s6", "type": "문장", "en": "Let me sleep on it and get back to you.", "reading": "렛 미 슬립 온 잇 앤 겟 백 투 유", "meaning": "하룻밤 고민해 보고 다시 연락할게요.", "note": "구매·제안 결정 보류할 때 만능 문장"}, {"id": "s7", "type": "문장", "en": "Wait, you're going to Kyoto? Count me in!", "reading": "웨잇, 유어 고잉 투 교토? 카운트 미 인!", "meaning": "잠깐, 교토 간다고? 나도 끼워 줘!", "note": "즉흥적으로 합류 의사 밝힐 때"}, {"id": "s8", "type": "문장", "en": "I feel you—Mondays are always rough.", "reading": "아이 필 유, 먼데이즈 아 올웨이즈 러프", "meaning": "완전 공감해, 월요일은 늘 힘들지.", "note": "rough = 힘든, 빡센"}, {"id": "s9", "type": "문장", "en": "Would you like a bag? — No, I'm good, thanks.", "reading": "우주 라익 어 백? — 노, 아임 굿, 땡스", "meaning": "봉투 필요하세요? — 아뇨, 괜찮습니다!", "note": "편의점·카페에서 정중하고 자연스러운 거절"}, {"id": "s10", "type": "문장", "en": "He texted me completely out of the blue.", "reading": "히 텍스티드 미 컴플리틀리 아웃 오브 더 블루", "meaning": "그가 완전 뜬금없이 나한테 문자를 보냈어.", "note": "연락 뜸하던 사람에게 갑자기 연락 왔을 때"}], "quiz": [{"q": "몸이 으슬으슬하고 컨디션이 별로일 때 원어민이 흔히 쓰는 표현은?", "opts": ["under the weather", "over the moon", "out of the blue", "on the same page"], "ans": 0, "exp": "under the weather = 컨디션이 안 좋다, 몸이 찌뿌둥하다"}, {"q": "약속 시간보다 10분 늦고 있다고 문자를 보낼 때 가장 자연스러운 표현은?", "opts": ["I'm running 10 minutes late.", "I'm walking 10 minutes late.", "I'm pushing back 10 minutes.", "I'm flaking on 10 minutes."], "ans": 0, "exp": "run late = 늦고 있다 / 지각 중이다"}, {"q": "일정을 '뒤로 미루다'와 '앞당기다'가 올바르게 짝지어진 것은?", "opts": ["push back · move up", "move up · push back", "call off · wrap up", "free up · pencil in"], "ans": 0, "exp": "push back = 미루다, move up = 앞당기다"}, {"q": "친구가 'Let's play it by ear'라고 했다면 무슨 뜻일까요?", "opts": ["음악 들으면서 가자", "상황 봐서 정하자", "지금 당장 예약하자", "약속을 취소하자"], "ans": 1, "exp": "play it by ear = (악보 없이 귀로 치듯) 상황 봐서 유동적으로 정하다"}, {"q": "결정을 내리기 전 '하룻밤 자고 고민해 볼게'라고 할 때 쓰는 표현은?", "opts": ["sleep on it", "get over it", "wrap it up", "count me in"], "ans": 0, "exp": "sleep on it = 하룻밤 자면서 생각해 보다"}, {"q": "카페에서 점원이 'Would you like a receipt?'라고 물었을 때 '괜찮아요(필요 없어요)'라는 자연스러운 답은?", "opts": ["I'm good, thanks.", "I'm worn out.", "I feel you.", "Not my thing."], "ans": 0, "exp": "I'm good, thanks = 괜찮아요, 됐습니다"}, {"q": "이번 주에 일이 너무 많아서 눈코 뜰 새 없이 바쁠 때 쓰는 단어는?", "opts": ["hyped", "swamped", "bummed out", "same here"], "ans": 1, "exp": "swamped = 일에 파묻힌, 엄청 바쁜"}, {"q": "상대방의 힘든 이야기에 '완전 공감해, 무슨 마음인지 알아'라고 반응할 때 쓰는 말은?", "opts": ["I feel you.", "Count me in.", "Take it easy.", "Out of the blue."], "ans": 0, "exp": "I feel you = 완전 공감해"}, {"q": "어느 날 '갑자기, 뜬금없이' 연락이 왔을 때 쓰는 표현은?", "opts": ["on the same page", "long story short", "out of the blue", "in the mood for"], "ans": 2, "exp": "out of the blue = (마른하늘에 날벼락처럼) 갑자기, 뜬금없이"}, {"q": "약속에 '갈 수 있다 / 시간을 맞출 수 있다'를 뜻하는 간단한 표현은?", "opts": ["make it", "call off", "flake on", "pencil in"], "ans": 0, "exp": "make it = (약속·자리에) 가다, 참석하다"}]}, {"day": 2, "date": "2026-12-01", "label": "카페/식당/맞장구", "topic": "카페·식당 디테일 주문 & 맞장구", "words": [{"id": "w1", "reading": "[캔 아이 겟]", "meaning": "~ 주시겠어요? · I want보다 훨씬 부드러운 원어민 최애 주문 표현", "en": "can I get ...?"}, {"id": "w2", "reading": "[온 더 사이드]", "meaning": "따로 담아 주세요 · 소스·드레싱·얼음 등을 따로 달라고 할 때 필수", "en": "on the side"}, {"id": "w3", "reading": "[고 위드]", "meaning": "~로 할게요 · 메뉴나 옵션을 최종 결정할 때", "en": "go with ..."}, {"id": "w4", "reading": "[런 아웃 오브]", "meaning": "~가 다 떨어지다 · 재료·배터리·시간이 바닥났을 때", "en": "run out of"}, {"id": "w5", "reading": "[컷 백 온]", "meaning": "~을 줄이다 · 커피·설탕·지출 등을 의식적으로 줄일 때", "en": "cut back on"}, {"id": "w6", "reading": "[픽 업]", "meaning": "픽업하다 / 사 가다 · 주문한 음식을 찾거나 길에 사 갈 때", "en": "pick up"}, {"id": "w7", "reading": "[행 아웃]", "meaning": "어울려 놀다 · 친구와 부담 없이 만나 시간 보낼 때", "en": "hang out"}, {"id": "w8", "reading": "[캐치 업]", "meaning": "밀린 안부를 나누다 · 오랜만에 만나 근황 얘기할 때", "en": "catch up"}, {"id": "w9", "reading": "[룩 포워드 투]", "meaning": "~을 기대하다 · 여행·만남을 설레며 기다릴 때 (+명사/-ing)", "en": "look forward to"}, {"id": "w10", "reading": "[엔드 업]", "meaning": "결국 ~하게 되다 · 계획과 다르게 흘러가서 결국 뭔가를 했을 때", "en": "end up -ing"}, {"id": "w11", "reading": "[필 라이크]", "meaning": "~하고 싶다 · want보다 자연스럽게 '뭐가 땡긴다' 말할 때", "en": "feel like -ing"}, {"id": "w12", "reading": "[잇 디펜즈]", "meaning": "상황에 따라 달라요 · 단정 짓기 애매할 때 가장 자연스러운 답", "en": "it depends"}, {"id": "w13", "reading": "[아임 다운]", "meaning": "나 좋아 / 콜! · 상대 제안에 신나게 동의할 때", "en": "I'm down"}, {"id": "w14", "reading": "[유 벳]", "meaning": "물론이지 / 천만에요 · 고맙다는 말이나 부탁에 밝게 답할 때", "en": "you bet"}, {"id": "w15", "reading": "[페어 이너프]", "meaning": "그럴 만하네 / 납득돼 · 상대 이유를 듣고 고개를 끄덕일 때", "en": "fair enough"}, {"id": "w16", "reading": "[마이 배드]", "meaning": "내 실수야 / 미안 · 가벼운 실수를 쿨하게 인정할 때", "en": "my bad"}, {"id": "w17", "reading": "[노 러시]", "meaning": "천천히 해 / 급할 거 없어 · 상대를 편하게 해 줄 때", "en": "no rush"}, {"id": "w18", "reading": "[킵 언 아이 온]", "meaning": "~을 잠깐 봐주다 · 자리 비울 때 짐·가방 봐달라고 할 때", "en": "keep an eye on"}, {"id": "w19", "reading": "[겟 유즈드 투]", "meaning": "~에 익숙해지다 · 낯선 환경·시차·음식에 적응할 때", "en": "get used to"}, {"id": "w20", "reading": "[턴 아웃]", "meaning": "결국 ~로 드러나다 · 예상과 다른 결과가 나왔을 때", "en": "turn out"}, {"id": "w21", "reading": "[체크 아웃]", "meaning": "한번 가보다 / 확인하다 · 핫플·영상·메뉴를 구경해 보라고 할 때", "en": "check out"}, {"id": "w22", "reading": "[쇼 업]", "meaning": "나타나다 / 도착하다 · 약속 장소에 모습을 드러낼 때", "en": "show up"}, {"id": "w23", "reading": "[콜 잇 어 데이]", "meaning": "오늘 일은 여기까지 하다 · 작업·촬영·공부를 마무리할 때", "en": "call it a day"}, {"id": "w24", "reading": "[비 인투]", "meaning": "~에 푹 빠져 있다 · 취미나 관심사 말할 때 (like보다 생생함)", "en": "be into ..."}, {"id": "w25", "reading": "[어 빗 프라이시]", "meaning": "좀 비싼 편이다 · expensive보다 부드럽게 가격 부담 말할 때", "en": "a bit pricey"}, {"id": "w26", "reading": "[탑 낫치]", "meaning": "최고 수준의 / 일품인 · 음식·서비스·영상이 정말 훌륭할 때", "en": "top-notch"}, {"id": "w27", "reading": "[칠]", "meaning": "편안한 / 느긋한 · 분위기나 사람이 부담 없고 여유로울 때", "en": "chill"}, {"id": "w28", "reading": "[팩드]", "meaning": "발 디딜 틈 없이 붐비는 · crowded보다 생생한 원어민 표현", "en": "packed"}, {"id": "w29", "reading": "[스타빙]", "meaning": "배고파 죽겠다 · hungry 대신 일상에서 훨씬 많이 쓰는 표현", "en": "starving"}, {"id": "w30", "reading": "[아임 스터프트]", "meaning": "배불러 터지겠다 · I'm full보다 식사 후 실감 나는 표현", "en": "I'm stuffed"}], "sentences": [{"id": "s1", "reading": "[캔 아이 겟 언 오트 라떼 위드 레스 아이스]", "meaning": "오트 라떼 얼음 적게 해서 주시겠어요?", "en": "Can I get an oat latte with less ice?"}, {"id": "s2", "reading": "[쿠드 아이 겟 더 드레싱 온 더 사이드]", "meaning": "드레싱은 따로 주실 수 있나요?", "en": "Could I get the dressing on the side?"}, {"id": "s3", "reading": "[아일 고 위드 더 파스타, 플리즈]", "meaning": "저는 파스타로 할게요.", "en": "I'll go with the pasta, please."}, {"id": "s4", "reading": "[아이 돈 필 라이크 쿠킹 투나잇]", "meaning": "오늘 밤은 요리할 기분이 아니네요.", "en": "I don't feel like cooking tonight."}, {"id": "s5", "reading": "[렛츠 캐치 업 오버 커피 썸타임]", "meaning": "언제 커피 한잔하면서 근황 나눠요!", "en": "Let's catch up over coffee sometime!"}, {"id": "s6", "reading": "[잇츠 어 빗 프라이시, 벗 더 퀄리티 이즈 탑 낫치]", "meaning": "좀 비싸긴 한데 퀄리티가 최고예요.", "en": "It's a bit pricey, but the quality is top-notch."}, {"id": "s7", "reading": "[쿠드 유 킵 언 아이 온 마이 백 포 어 섹]", "meaning": "잠깐 제 가방 좀 봐주실 수 있어요?", "en": "Could you keep an eye on my bag for a sec?"}, {"id": "s8", "reading": "[쏘리, 마이 배드! 아이 갓 더 타임 롱]", "meaning": "죄송해요, 제 실수예요! 시간을 잘못 알았네요.", "en": "Sorry, my bad! I got the time wrong."}, {"id": "s9", "reading": "[렛츠 콜 잇 어 데이 앤 그랩 디너]", "meaning": "오늘은 여기까지 하고 저녁 먹으러 가요.", "en": "Let's call it a day and grab dinner."}, {"id": "s10", "reading": "[아임 스타빙—렛츠 체크 아웃 댓 뉴 스팟]", "meaning": "배고파 죽겠어요, 저 새로 생긴 곳 가봐요.", "en": "I'm starving—let's check out that new spot."}], "quiz": [{"q": "카페에서 소스를 따로 달라고 요청할 때 쓰는 표현은?", "opts": ["on the side", "out of stock", "call it a day", "in a hurry"], "ans": 0, "exp": "on the side = 따로 담아 주세요"}, {"q": "메뉴를 고르다가 '저는 파스타로 할게요'라고 말할 때 가장 자연스러운 것은?", "opts": ["I'll go with the pasta.", "I'll run out of the pasta.", "I'll end up the pasta.", "I'll show up the pasta."], "ans": 0, "exp": "go with ~ = ~로 정하다/고르다"}, {"q": "친구가 '이번 주말에 한강 갈래?' 했을 때 '나 좋아, 콜!'에 해당하는 표현은?", "opts": ["My bad.", "I'm down!", "I'm stuffed.", "No rush."], "ans": 1, "exp": "I'm down! = 나 좋아 / 참여할래!"}, {"q": "카페에서 잠깐 화장실 갈 때 '제 가방 좀 봐주실 수 있어요?'는?", "opts": ["keep an eye on my bag", "cut back on my bag", "get used to my bag", "turn out my bag"], "ans": 0, "exp": "keep an eye on ~ = ~을 잠깐 봐주다/주시하다"}, {"q": "오랜만에 만난 지인에게 '밀린 근황 얘기 좀 하자!'고 할 때 쓰는 구동사는?", "opts": ["catch up", "call it a day", "run out of", "pack up"], "ans": 0, "exp": "catch up = 밀린 안부·근황을 나누다"}, {"q": "'요즘 커피를 좀 줄이려고 해'에서 '줄이다'에 해당하는 표현은?", "opts": ["look forward to", "cut back on", "check out", "feel like"], "ans": 1, "exp": "cut back on ~ = ~의 섭취·지출을 줄이다"}, {"q": "가게가 '발 디딜 틈 없이 붐빈다'를 원어민처럼 생생하게 말하면?", "opts": ["It's chill.", "It's packed.", "It's stuffed.", "It's pricey."], "ans": 1, "exp": "packed = 꽉 차서 붐비는"}, {"q": "작업을 마무리하며 '오늘은 여기까지 하자!'라고 말할 때 쓰는 표현은?", "opts": ["Let's call it a day.", "Let's hang out.", "Fair enough.", "You bet."], "ans": 0, "exp": "call it a day = 오늘 일은 여기까지 하다"}, {"q": "'I'm really into color grading.'의 알맞은 뜻은?", "opts": ["색보정은 이제 그만하고 싶어요.", "색보정에 푹 빠져 있어요.", "색보정이 좀 비싼 편이에요.", "색보정에 익숙해지고 있어요."], "ans": 1, "exp": "be into ~ = ~에 푹 빠져 있다 / 좋아하다"}, {"q": "식사를 배부르게 마치고 '배불러 터지겠다'라고 할 때 쓰는 표현은?", "opts": ["I'm starving.", "I'm stuffed.", "My bad.", "It depends."], "ans": 1, "exp": "I'm stuffed = 배불러 죽겠다 (starving은 배고파 죽겠다)"}]}, {"day": 1, "date": "2026-11-30", "label": "일상·여행 청크", "topic": "원어민 일상·여행 핵심 청크", "words": [{"id": "w1", "type": "단어", "en": "for here or to go", "reading": "포 히어 오어 투 고", "meaning": "매장에서 드세요, 포장해 가세요?", "note": "카페·패스트푸드점 필수 질문!"}, {"id": "w2", "type": "단어", "en": "I'll have ...", "reading": "아일 해브 ...", "meaning": "~로 할게요 (주문할 때)", "note": "\"I want\"보다 훨씬 자연스러운 주문 표현"}, {"id": "w3", "type": "단어", "en": "check, please", "reading": "첵, 플리즈", "meaning": "계산서 주세요", "note": "미국 식당에서 가장 흔한 계산 요청"}, {"id": "w4", "type": "단어", "en": "no worries", "reading": "노 워리즈", "meaning": "괜찮아요 / 천만에요", "note": "\"You're welcome\" 대신 원어민이 정말 자주 써요"}, {"id": "w5", "type": "단어", "en": "sounds good", "reading": "사운즈 굿", "meaning": "좋아요 / 그렇게 하죠", "note": "제안에 가볍게 동의할 때 만능"}, {"id": "w6", "type": "단어", "en": "make sense", "reading": "메익 센스", "meaning": "이해가 되다 / 말이 되다", "note": "\"That makes sense\" = 아, 그렇군요!"}, {"id": "w7", "type": "단어", "en": "figure out", "reading": "피겨 아웃", "meaning": "알아내다 / 해결하다", "note": "\"I'll figure it out\" = 내가 알아서 해볼게"}, {"id": "w8", "type": "단어", "en": "head out", "reading": "헤드 아웃", "meaning": "출발하다 / 나가다", "note": "\"Let's head out\" = 이제 나가자"}, {"id": "w9", "type": "단어", "en": "drop by", "reading": "드랍 바이", "meaning": "잠깐 들르다", "note": "가볍게 방문할 때 \"visit\"보다 자연스러움"}, {"id": "w10", "type": "단어", "en": "grab a bite", "reading": "그랩 어 바이트", "meaning": "간단히 뭐 좀 먹다", "note": "점심·간식 가볍게 먹을 때"}, {"id": "w11", "type": "단어", "en": "run into", "reading": "런 인투", "meaning": "우연히 마주치다", "note": "길에서 아는 사람 만났을 때"}, {"id": "w12", "type": "단어", "en": "on the way", "reading": "온 더 웨이", "meaning": "가는 길에 / 오고 있는 중", "note": "\"I'm on my way\" = 지금 가고 있어요"}, {"id": "w13", "type": "단어", "en": "right away", "reading": "라잇 어웨이", "meaning": "당장 / 바로", "note": "\"immediately\"보다 회화에서 훨씬 많이 씀"}, {"id": "w14", "type": "단어", "en": "in a hurry", "reading": "인 어 허리", "meaning": "서두르는 / 급한", "note": "\"I'm in a hurry\" = 저 지금 좀 급해요"}, {"id": "w15", "type": "단어", "en": "check in", "reading": "첵 인", "meaning": "체크인하다 / 안부 확인하다", "note": "호텔·공항뿐 아니라 안부 물을 때도 씀"}, {"id": "w16", "type": "단어", "en": "receipt", "reading": "리시트 (p는 묵음!)", "meaning": "영수증", "note": "'리셉트'가 아니라 '리시트'라고 발음해요"}, {"id": "w17", "type": "단어", "en": "available", "reading": "어베일러블", "meaning": "이용 가능한 / 시간 되는", "note": "자리·시간·재고 있는지 물을 때 필수"}, {"id": "w18", "type": "단어", "en": "recommend", "reading": "레커멘드", "meaning": "추천하다", "note": "맛집·메뉴 추천받을 때"}, {"id": "w19", "type": "단어", "en": "reservation", "reading": "레저베이션", "meaning": "예약", "note": "\"I have a reservation\" = 예약했어요"}, {"id": "w20", "type": "단어", "en": "restroom", "reading": "레스트룸", "meaning": "화장실 (밖·매장)", "note": "식당·공공장소에선 \"toilet\"보다 정중함"}, {"id": "w21", "type": "단어", "en": "worth it", "reading": "워쓰 잇", "meaning": "가치가 있는 / 돈 안 아까운", "note": "\"It's totally worth it\" = 진짜 할 만해요!"}, {"id": "w22", "type": "단어", "en": "crowded", "reading": "크라우디드", "meaning": "사람이 붐비는", "note": "맛집·지하철 붐빌 때"}, {"id": "w23", "type": "단어", "en": "cozy", "reading": "코지", "meaning": "아늑한 / 포근한", "note": "분위기 좋은 카페나 숙소 칭찬할 때"}, {"id": "w24", "type": "단어", "en": "jet lag", "reading": "젯 랙", "meaning": "시차 적응 피로", "note": "해외여행 첫날 꼭 쓰게 되는 단어"}, {"id": "w25", "type": "단어", "en": "carry-on", "reading": "캐리 온", "meaning": "기내 반입 수하물", "note": "부치는 짐(checked bag)과 구분"}, {"id": "w26", "type": "단어", "en": "boarding pass", "reading": "보딩 패스", "meaning": "탑승권", "note": "공항 검색대·탑승구에서 자주 듣는 말"}, {"id": "w27", "type": "단어", "en": "split the bill", "reading": "스플릿 더 빌", "meaning": "각자 계산하다 (더치페이)", "note": "\"Dutch pay\"는 콩글리시!"}, {"id": "w28", "type": "단어", "en": "sold out", "reading": "솔드 아웃", "meaning": "매진된 / 다 팔린", "note": "인기 메뉴·티켓 품절됐을 때"}, {"id": "w29", "type": "단어", "en": "take your time", "reading": "테익 유어 타임", "meaning": "천천히 하세요", "note": "상대가 서두를 때 배려하는 따뜻한 말"}, {"id": "w30", "type": "단어", "en": "catch you later", "reading": "캐치 유 레이터", "meaning": "나중에 또 봐!", "note": "\"Bye\"보다 자연스럽고 친근한 작별 인사"}], "sentences": [{"id": "s1", "type": "문장", "en": "I'll have an iced americano, to go please.", "reading": "아일 해브 언 아이스트 아메리카노, 투 고 플리즈.", "meaning": "아이스 아메리카노 한 잔 포장으로 주세요.", "note": ""}, {"id": "s2", "type": "문장", "en": "Do you have a table available for two?", "reading": "두 유 해브 어 테이블 어베일러블 포 투?", "meaning": "두 명 앉을 자리 있나요?", "note": ""}, {"id": "s3", "type": "문장", "en": "What do you recommend here?", "reading": "왓 두 유 레커멘드 히어?", "meaning": "여기 뭐가 제일 맛있어요(추천하시나요)?", "note": ""}, {"id": "s4", "type": "문장", "en": "Could we split the bill?", "reading": "쿠드 위 스플릿 더 빌?", "meaning": "따로 계산할 수 있을까요?", "note": ""}, {"id": "s5", "type": "문장", "en": "Excuse me, where is the restroom?", "reading": "익스큐즈 미, 웨어 이즈 더 레스트룸?", "meaning": "실례지만 화장실이 어디 있나요?", "note": ""}, {"id": "s6", "type": "문장", "en": "I'm on my way right now.", "reading": "아임 온 마이 웨이 라잇 나우.", "meaning": "지금 바로 가는 중이에요.", "note": ""}, {"id": "s7", "type": "문장", "en": "This place is super cozy.", "reading": "디스 플레이스 이즈 수퍼 코지.", "meaning": "여기 분위기 진짜 아늑하고 좋다.", "note": ""}, {"id": "s8", "type": "문장", "en": "Let's grab a bite before we head out.", "reading": "렛츠 그랩 어 바이트 비포 위 헤드 아웃.", "meaning": "출발하기 전에 뭐 좀 간단히 먹자.", "note": ""}, {"id": "s9", "type": "문장", "en": "That makes total sense!", "reading": "댓 메익스 토탈 센스!", "meaning": "아, 이제 완벽히 이해됐어요!", "note": ""}, {"id": "s10", "type": "문장", "en": "No worries, take your time.", "reading": "노 워리즈, 테익 유어 타임.", "meaning": "괜찮아요, 천천히 하세요.", "note": ""}], "quiz": [{"q": "카페에서 직원이 \"For here or to go?\"라고 물을 때 뜻은?", "opts": ["카드인가요 현금인가요?", "매장에서 드시나요, 포장인가요?", "사이즈 업 하실래요?", "영수증 드릴까요?"], "ans": 1, "exp": "To go, please."}, {"q": "\"더치페이(각자 계산) 할 수 있을까요?\"를 자연스럽게 말하면?", "opts": ["Could we Dutch pay?", "Could we split the bill?", "Could we head out?", "Could we run into?"], "ans": 1, "exp": "split the bill"}, {"q": "「receipt」의 올바른 발음과 뜻은?", "opts": ["리셉트 — 접수처", "리시트 — 영수증", "리코멘드 — 추천", "리저베이션 — 예약"], "ans": 1, "exp": "리시트 (p는 묵음)"}, {"q": "상대 설명을 듣고 \"아, 완전 이해돼요!\"라고 할 때?", "opts": ["That makes total sense!", "That is sold out!", "I'm in a hurry!", "Let's grab a bite!"], "ans": 0, "exp": "That makes total sense!"}, {"q": "\"잠깐 들르다\"를 뜻하는 자연스러운 표현은?", "opts": ["drop by", "figure out", "check in", "jet lag"], "ans": 0, "exp": "drop by"}, {"q": "식당에서 \"여기는 뭐가 맛있어요(추천해요)?\"는?", "opts": ["Where is the restroom?", "What do you recommend here?", "Check, please.", "Is it crowded?"], "ans": 1, "exp": "What do you recommend here?"}, {"q": "「It's totally worth it.」의 뜻은?", "opts": ["지금 바로 가는 중이에요.", "완전 가볼 만한 가치가 있어요.", "사람이 너무 많아요.", "다 매진됐어요."], "ans": 1, "exp": "worth it"}, {"q": "친구가 사과할 때 \"괜찮아, 천천히 해\"라고 답하려면?", "opts": ["No worries, take your time.", "Sounds good, head out.", "Catch you later.", "Carry-on only."], "ans": 0, "exp": "No worries, take your time."}, {"q": "\"간단히 뭐 좀 먹자\"에 알맞은 표현은?", "opts": ["Let's grab a bite.", "Let's check in.", "Let's run into.", "Let's boarding pass."], "ans": 0, "exp": "grab a bite"}, {"q": "기내에 직접 들고 타는 가방을 뜻하는 단어는?", "opts": ["reservation", "carry-on", "cozy", "receipt"], "ans": 1, "exp": "carry-on"}]}];
+    const MAIN_KEY = "en";
+    const READ_KEY = "reading";
+    let activeDayObj = ALL_DAYS.find(x => x.day === 3) || ALL_DAYS[0];
+    let WORDS = activeDayObj.words;
+    let SENTENCES = activeDayObj.sentences;
+    let QUIZ = activeDayObj.quiz;
+
+    let mode = "words";
+    let deck = [...WORDS];
+    let idx = 0;
+    const known = new Set();
+
+    const cardEl = document.getElementById("card");
+    const frontType = document.getElementById("frontType");
+    const backType = document.getElementById("backType");
+    const frontText = document.getElementById("frontText");
+    const backMain = document.getElementById("backMain");
+    const backReading = document.getElementById("backReading");
+    const backMeaning = document.getElementById("backMeaning");
+    const backNote = document.getElementById("backNote");
+    const counter = document.getElementById("counter");
+    const bar = document.getElementById("bar");
+    const knownCount = document.getElementById("knownCount");
+    const knownBtn = document.getElementById("knownBtn");
+    const doneFront = document.getElementById("doneFront");
+    const doneBack = document.getElementById("doneBack");
+    const studyView = document.getElementById("studyView");
+    const quizView = document.getElementById("quizView");
+
+    function renderStudy() {
+      const item = deck[idx];
+      cardEl.classList.remove("flipped");
+      const kindLabel = item.type || (mode === "words" ? "단어" : "문장");
+      const label = `Day ${activeDayObj.day} · ${kindLabel} ${idx + 1}`;
+      frontType.textContent = label;
+      backType.textContent = label;
+      frontText.textContent = item[MAIN_KEY];
+      frontText.className = mode === "sentences" ? "jp-main sentence" : "jp-main";
+      backMain.textContent = item[MAIN_KEY];
+      backReading.textContent = item[READ_KEY] || "";
+      backMeaning.textContent = item.meaning;
+      backNote.textContent = item.note || "";
+      backNote.style.display = item.note ? "block" : "none";
+      counter.textContent = `${idx + 1} / ${deck.length}`;
+      bar.style.width = `${((idx + 1) / deck.length) * 100}%`;
+      const dayKnown = deck.filter(x => known.has(`${activeDayObj.day}:${x.id}`)).length;
+      knownCount.textContent = `외움 ${dayKnown}`;
+      const isKnown = known.has(`${activeDayObj.day}:${item.id}`);
+      doneFront.classList.toggle("show", isKnown);
+      doneBack.classList.toggle("show", isKnown);
+      knownBtn.textContent = isKnown ? "외움 해제" : "외웠어요 ✓";
+    }
+
+    let qIdx = 0, qScore = 0, qAnswered = false;
+    function renderQuiz() {
+      if (qIdx >= QUIZ.length) {
+        document.getElementById("qCounter").textContent = "완료!";
+        document.getElementById("qBar").style.width = "100%";
+        document.getElementById("qPrompt").textContent = `Day ${activeDayObj.day} 시험 끝! ${QUIZ.length}문제 중 ${qScore}문제 맞혔어요 🎉`;
+        document.getElementById("qOpts").innerHTML = "";
+        document.getElementById("qFeedback").textContent = "";
+        const nextBtn = document.getElementById("qNextBtn");
+        nextBtn.textContent = "↺ 다시 시험 보기";
+        nextBtn.style.display = "block";
+        nextBtn.onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+        return;
+      }
+      const q = QUIZ[qIdx];
+      qAnswered = false;
+      document.getElementById("qCounter").textContent = `Day ${activeDayObj.day} · 문제 ${qIdx + 1} / ${QUIZ.length}`;
+      document.getElementById("qBar").style.width = `${((qIdx + 1) / QUIZ.length) * 100}%`;
+      document.getElementById("qScore").textContent = `점수 ${qScore}`;
+      document.getElementById("qPrompt").textContent = q.q;
+      document.getElementById("qFeedback").textContent = "";
+      const nextBtn = document.getElementById("qNextBtn");
+      nextBtn.style.display = "none";
+      nextBtn.textContent = qIdx === QUIZ.length - 1 ? "결과 보기" : "다음 문제 →";
+      nextBtn.onclick = () => { qIdx++; renderQuiz(); };
+
+      const optsEl = document.getElementById("qOpts");
+      optsEl.innerHTML = "";
+      q.opts.forEach((opt, i) => {
+        const b = document.createElement("button");
+        b.className = "q-opt";
+        b.textContent = `${i + 1}. ${opt}`;
+        b.onclick = () => {
+          if (qAnswered) return;
+          qAnswered = true;
+          const all = optsEl.querySelectorAll(".q-opt");
+          all[q.ans].classList.add("correct");
+          if (i === q.ans) {
+            qScore++;
+            document.getElementById("qScore").textContent = `점수 ${qScore}`;
+            document.getElementById("qFeedback").textContent = `⭕ 정답! (${q.exp})`;
+            document.getElementById("qFeedback").style.color = "var(--ok)";
+          } else {
+            b.classList.add("wrong");
+            document.getElementById("qFeedback").textContent = `❌ 아쉬워요! 정답은 ${q.ans + 1}번 (${q.exp})`;
+            document.getElementById("qFeedback").style.color = "var(--bad)";
+          }
+          nextBtn.style.display = "block";
+        };
+        optsEl.appendChild(b);
+      });
+    }
+
+    document.querySelectorAll('input[name="day-pick"]').forEach(radio => {
+      radio.addEventListener("change", () => {
+        const dNum = parseInt(radio.id.replace("day-", ""), 10);
+        const found = ALL_DAYS.find(x => x.day === dNum);
+        if (!found) return;
+        activeDayObj = found;
+        WORDS = activeDayObj.words;
+        SENTENCES = activeDayObj.sentences;
+        QUIZ = activeDayObj.quiz;
+        document.getElementById("day-menu-toggle").checked = false;
+        if (mode === "quiz") {
+          qIdx = 0; qScore = 0; renderQuiz();
+        } else {
+          deck = mode === "words" ? [...WORDS] : [...SENTENCES];
+          idx = 0; renderStudy();
+        }
+      });
+    });
+
+    cardEl.addEventListener("click", () => cardEl.classList.toggle("flipped"));
+    document.getElementById("prevBtn").addEventListener("click", () => { idx = (idx - 1 + deck.length) % deck.length; renderStudy(); });
+    document.getElementById("nextBtn").addEventListener("click", () => { idx = (idx + 1) % deck.length; renderStudy(); });
+    knownBtn.addEventListener("click", () => {
+      const key = `${activeDayObj.day}:${deck[idx].id}`;
+      if (known.has(key)) known.delete(key); else known.add(key);
+      renderStudy();
+    });
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      idx = 0; renderStudy();
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      deck = mode === "words" ? [...WORDS] : [...SENTENCES];
+      idx = 0; renderStudy();
+    });
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        if (mode === "quiz") {
+          studyView.style.display = "none";
+          quizView.style.display = "block";
+          qIdx = 0; qScore = 0;
+          renderQuiz();
+        } else {
+          quizView.style.display = "none";
+          studyView.style.display = "block";
+          deck = mode === "words" ? [...WORDS] : [...SENTENCES];
+          idx = 0;
+          renderStudy();
+        }
+      });
+    });
+
+    let touchX = null;
+    cardEl.addEventListener("touchstart", e => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+    cardEl.addEventListener("touchend", e => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 55) {
+        idx = dx < 0 ? (idx + 1) % deck.length : (idx - 1 + deck.length) % deck.length;
+        renderStudy();
+      }
+    }, { passive: true });
+
+    renderStudy();
+  </script>
+</body>
+</html>

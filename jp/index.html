@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Day 3 일본어 플래시카드 · 단어 30 + 문장 10 + 시험</title>
+  <style>
+    :root {
+      --bg: #f6f4fb;
+      --card: #ffffff;
+      --accent: #7c5cff;
+      --accent-soft: #ece6ff;
+      --text: #1f1b2e;
+      --muted: #6e6884;
+      --border: #e5dff4;
+      --ok: #1ea672;
+      --bad: #e04f5f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0 18px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .tab-radio { position: fixed; left: -9999px; opacity: 0; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      gap: 8px;
+    }
+    h1 { font-size: 18px; margin: 0; font-weight: 700; white-space: nowrap; }
+    .day-tag {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid var(--border);
+    }
+
+    /* Day selector drawer (tapped from day-tag in header) */
+    .day-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 16px;
+      padding: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(48, 34, 94, 0.08);
+    }
+    #day-menu-toggle:checked ~ .day-drawer { display: flex; }
+    .day-drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 2px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-drawer-close {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .day-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .day-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      user-select: none;
+    }
+    .day-item-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 54px;
+    }
+    .day-num { font-size: 13px; font-weight: 800; color: var(--accent); }
+    .day-date { font-size: 11px; color: var(--muted); }
+    .day-item-mid { flex: 1; min-width: 0; }
+    .day-topic { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .day-status-active {
+      display: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: #fff;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .day-status-idle {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Interactive JS version (Safari) */
+    #interactiveApp { display: none; flex-direction: column; gap: 12px; padding: 0 16px; flex: 1; }
+    body.js-ready #interactiveApp { display: flex; }
+    body.js-ready #staticFallback { display: none; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #ebe6f6;
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      padding: 9px 4px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(31, 27, 46, 0.08);
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .bar-bg { flex: 1; height: 6px; background: #e4def3; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s ease; }
+
+    .stage { perspective: 1100px; flex: 0 0 auto; display: flex; }
+    .card {
+      width: 100%;
+      height: 54dvh;
+      min-height: 400px;
+      max-height: 510px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.26, 1);
+      cursor: pointer;
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(48, 34, 94, 0.08);
+    }
+    .face.back { transform: rotateY(180deg); background: #fcfbff; gap: 12px; }
+    .badge { position: absolute; top: 18px; left: 20px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .done-pill {
+      position: absolute; top: 16px; right: 18px; font-size: 12px; font-weight: 700;
+      color: var(--ok); background: #e7f8f0; padding: 4px 10px; border-radius: 999px; display: none;
+    }
+    .done-pill.show { display: inline-block; }
+    .jp-main { font-size: 32px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+    .jp-main.sentence { font-size: 23px; }
+    .hint { position: absolute; bottom: 18px; font-size: 12px; color: var(--muted); }
+    .reading { font-size: 19px; font-weight: 600; color: var(--accent); line-height: 1.4; }
+    .meaning { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.4; }
+    .sub-jp { font-size: 16px; color: var(--muted); }
+    .note-tip { font-size: 14px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+    .controls { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; }
+    button.btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 14px 10px; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.btn.ok { background: #e7f8f0; border-color: #bfead5; color: var(--ok); }
+    .mini-actions { display: flex; justify-content: center; gap: 16px; font-size: 13px; }
+    .link-btn { border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 8px; }
+
+    /* Interactive Quiz (JS) */
+    .quiz-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 22px;
+      padding: 22px 18px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 10px 28px rgba(48, 34, 94, 0.08);
+    }
+    .quiz-q { font-size: 18px; font-weight: 700; line-height: 1.45; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+    .q-opt {
+      text-align: left; border: 1px solid var(--border); background: #faf9fd;
+      padding: 13px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .q-opt.correct { background: #e7f8f0; border-color: var(--ok); color: #126b49; }
+    .q-opt.wrong { background: #fdecef; border-color: var(--bad); color: #a12535; }
+    .quiz-feedback { font-size: 14px; font-weight: 600; min-height: 20px; }
+
+    /* Zero-JS QuickLook 1-card-at-a-time view with CSS radio tabs */
+    #staticFallback { display: flex; flex-direction: column; gap: 10px; position: relative; }
+    .top-menu {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #ebe6f6;
+      padding: 4px;
+      border-radius: 12px;
+      margin: 0 16px;
+    }
+    .top-menu label {
+      padding: 9px 4px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+    }
+    #tab-words:checked ~ #staticFallback .top-menu label[for="tab-words"],
+    #tab-sentences:checked ~ #staticFallback .top-menu label[for="tab-sentences"],
+    #tab-quiz:checked ~ #staticFallback .top-menu label[for="tab-quiz"] {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(31, 27, 46, 0.08);
+    }
+    .day-panel { display: none; }
+    .panel { display: none; }
+    #tab-words:checked ~ #staticFallback .panel-words,
+    #tab-sentences:checked ~ #staticFallback .panel-sentences,
+    #tab-quiz:checked ~ #staticFallback .panel-quiz {
+      display: block;
+    }
+    #day-3:checked ~ header .day-tag-3 { display: inline-flex; }
+#day-3:checked ~ .day-drawer .day-item-3 { border-color: var(--accent); background: var(--accent-soft); }
+#day-3:checked ~ .day-drawer .day-item-3 .day-status-active { display: inline-block; }
+#day-3:checked ~ .day-drawer .day-item-3 .day-status-idle { display: none; }
+#day-3:checked ~ #staticFallback .day-panel-3 { display: block; }
+    #day-2:checked ~ header .day-tag-2 { display: inline-flex; }
+#day-2:checked ~ .day-drawer .day-item-2 { border-color: var(--accent); background: var(--accent-soft); }
+#day-2:checked ~ .day-drawer .day-item-2 .day-status-active { display: inline-block; }
+#day-2:checked ~ .day-drawer .day-item-2 .day-status-idle { display: none; }
+#day-2:checked ~ #staticFallback .day-panel-2 { display: block; }
+    #day-1:checked ~ header .day-tag-1 { display: inline-flex; }
+#day-1:checked ~ .day-drawer .day-item-1 { border-color: var(--accent); background: var(--accent-soft); }
+#day-1:checked ~ .day-drawer .day-item-1 .day-status-active { display: inline-block; }
+#day-1:checked ~ .day-drawer .day-item-1 .day-status-idle { display: none; }
+#day-1:checked ~ #staticFallback .day-panel-1 { display: block; }
+
+    .swipe-tip {
+      margin: 0 16px;
+      background: var(--accent-soft);
+      color: #462fa8;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .deck-scroll {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      align-items: flex-start;
+    }
+    .deck-scroll::-webkit-scrollbar { display: none; }
+    .slide {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      padding: 6px 16px 14px;
+    }
+    details.one-card {
+      position: relative;
+      width: 100%;
+      height: 54dvh;
+      min-height: 400px;
+      max-height: 510px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 0;
+      box-shadow: 0 10px 28px rgba(48, 34, 94, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    details.one-card summary {
+      list-style: none;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+      outline: none;
+    }
+    details.one-card summary::-webkit-details-marker { display: none; }
+    details.one-card[open] summary {
+      height: auto;
+      min-height: 200px;
+      padding-bottom: 14px;
+    }
+    details.one-card[open] summary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+    .s-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 5px 13px;
+      border-radius: 999px;
+    }
+    .s-badge.quiz { color: #b25200; background: #fff0e0; }
+    .s-jp { font-size: 30px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+    .s-jp.sentence { font-size: 22px; }
+    .s-q { font-size: 18px; font-weight: 700; line-height: 1.45; }
+    .s-choices {
+      width: 100%;
+      text-align: left;
+      background: #faf9fd;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 15px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+    }
+    .s-hint { font-size: 13px; color: var(--muted); }
+    .s-back {
+      padding: 20px 20px 28px;
+      border-top: 1px solid var(--border);
+      background: #fcfbff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+    .s-reading { font-size: 18px; font-weight: 600; color: var(--accent); line-height: 1.4; }
+    .s-meaning { font-size: 21px; font-weight: 700; color: var(--text); line-height: 1.4; }
+    .s-note { font-size: 14px; color: var(--muted); line-height: 1.45; }
+    .s-close-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <input class="tab-radio" type="checkbox" id="day-menu-toggle">
+    <input class="tab-radio" type="radio" name="day-pick" id="day-3" checked>
+    <input class="tab-radio" type="radio" name="day-pick" id="day-2">
+    <input class="tab-radio" type="radio" name="day-pick" id="day-1">
+    <input class="tab-radio" type="radio" name="ql-tab" id="tab-words" checked>
+    <input class="tab-radio" type="radio" name="ql-tab" id="tab-sentences">
+    <input class="tab-radio" type="radio" name="ql-tab" id="tab-quiz">
+
+    <header>
+      <h1>🇯🇵 일본어 플래시카드</h1>
+      <label for="day-menu-toggle" class="day-tag day-tag-3">Day 3 · 길 묻기 · 교통 ▾</label>
+      <label for="day-menu-toggle" class="day-tag day-tag-2">Day 2 · 식당/카페/편의점 ▾</label>
+      <label for="day-menu-toggle" class="day-tag day-tag-1">Day 1 · 여행 기초 ▾</label>
+    </header>
+
+    <div class="day-drawer">
+      <div class="day-drawer-head">
+        <span>📚 날짜별 학습 기록 · 눌러서 복습하기</span>
+        <label for="day-menu-toggle" class="day-drawer-close">닫기 ✕</label>
+      </div>
+      <div class="day-list">
+        <label for="day-3" class="day-item day-item-3">
+          <div class="day-item-left">
+            <span class="day-num">Day 3</span>
+            <span class="day-date">12/02</span>
+          </div>
+          <div class="day-item-mid">
+            <div class="day-topic">1단계 입문 · 길 묻기 &amp; 전철·버스 교통</div>
+            <div class="day-meta">단어 30 · 문장 10 · 시험 10</div>
+          </div>
+          <span class="day-status-active">학습 중 ✓</span>
+          <span class="day-status-idle">복습하기</span>
+        </label>
+        <label for="day-2" class="day-item day-item-2">
+          <div class="day-item-left">
+            <span class="day-num">Day 2</span>
+            <span class="day-date">12/01</span>
+          </div>
+          <div class="day-item-mid">
+            <div class="day-topic">식당 · 카페 주문 · 편의점</div>
+            <div class="day-meta">단어 30 · 문장 10 · 시험 10</div>
+          </div>
+          <span class="day-status-active">학습 중 ✓</span>
+          <span class="day-status-idle">복습하기</span>
+        </label>
+        <label for="day-1" class="day-item day-item-1">
+          <div class="day-item-left">
+            <span class="day-num">Day 1</span>
+            <span class="day-date">11/30</span>
+          </div>
+          <div class="day-item-mid">
+            <div class="day-topic">여행 기초 · 인사 · 식당/길찾기</div>
+            <div class="day-meta">단어 30 · 문장 10 · 시험 10</div>
+          </div>
+          <span class="day-status-active">학습 중 ✓</span>
+          <span class="day-status-idle">복습하기</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Interactive JS version (Safari / browser) -->
+    <div id="interactiveApp">
+      <div class="tabs">
+        <button class="tab active" data-mode="words">단어 30개</button>
+        <button class="tab" data-mode="sentences">문장 10개</button>
+        <button class="tab" data-mode="quiz">오늘의 시험</button>
+      </div>
+
+      <div id="studyView">
+        <div class="progress-row" style="margin-bottom:10px;">
+          <span id="counter">1 / 30</span>
+          <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+          <span id="knownCount">외움 0</span>
+        </div>
+        <div class="stage">
+          <div class="card" id="card">
+            <div class="face front">
+              <span class="badge" id="frontType">단어 1</span>
+              <span class="done-pill" id="doneFront">외움 ✓</span>
+              <div class="jp-main" id="frontText"></div>
+              <span class="hint">네모 칸 아무 데나 누르면 뒤집혀요</span>
+            </div>
+            <div class="face back">
+              <span class="badge" id="backType">단어 1</span>
+              <span class="done-pill" id="doneBack">외움 ✓</span>
+              <div class="sub-jp" id="backMain"></div>
+              <div class="reading" id="backReading"></div>
+              <div class="meaning" id="backMeaning"></div>
+              <div class="note-tip" id="backNote"></div>
+              <span class="hint">아무 데나 다시 누르면 앞면으로 돌아가요</span>
+            </div>
+          </div>
+        </div>
+        <div class="controls" style="margin-top:12px;">
+          <button class="btn" id="prevBtn">← 이전</button>
+          <button class="btn ok" id="knownBtn">외웠어요 ✓</button>
+          <button class="btn primary" id="nextBtn">다음 →</button>
+        </div>
+        <div class="mini-actions" style="margin-top:6px;">
+          <button class="link-btn" id="shuffleBtn">🔀 순서 섞기</button>
+          <button class="link-btn" id="resetBtn">↺ 처음부터</button>
+        </div>
+      </div>
+
+      <div id="quizView" style="display:none;">
+        <div class="progress-row" style="margin-bottom:10px;">
+          <span id="qCounter">문제 1 / 10</span>
+          <div class="bar-bg"><div class="bar-fill" id="qBar"></div></div>
+          <span id="qScore">점수 0</span>
+        </div>
+        <div class="quiz-box">
+          <div class="quiz-q" id="qPrompt"></div>
+          <div class="quiz-opts" id="qOpts"></div>
+          <div class="quiz-feedback" id="qFeedback"></div>
+          <button class="btn primary" id="qNextBtn" style="display:none;">다음 문제 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zero-JS version (in-app QuickLook preview) -->
+    <div id="staticFallback">
+      <div class="top-menu">
+        <label for="tab-words">단어 30개</label>
+        <label for="tab-sentences">문장 10개</label>
+        <label for="tab-quiz">오늘의 시험</label>
+      </div>
+      <div class="swipe-tip">👈 옆으로 밀어서 다음 카드 · 네모 칸 아무 데나 눌러 뒤집기</div>
+      <div class="day-panel day-panel-3">
+        <div class="panel panel-words"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 1 / 30</span><div class="s-jp">道</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">みち (미치)</div><div class="s-meaning">길, 도로</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 2 / 30</span><div class="s-jp">出口</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">でぐち (데구치)</div><div class="s-meaning">출구</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 3 / 30</span><div class="s-jp">入口</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">いりぐち (이리구치)</div><div class="s-meaning">입구</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 4 / 30</span><div class="s-jp">改札</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">かいさつ (카이사츠)</div><div class="s-meaning">개찰구</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 5 / 30</span><div class="s-jp">切符</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">きっぷ (킷푸)</div><div class="s-meaning">표, 승차권</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 6 / 30</span><div class="s-jp">電車</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">でんしゃ (덴샤)</div><div class="s-meaning">전철</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 7 / 30</span><div class="s-jp">地下鉄</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ちかてつ (치카테츠)</div><div class="s-meaning">지하철</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 8 / 30</span><div class="s-jp">バス</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">바스</div><div class="s-meaning">버스</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 9 / 30</span><div class="s-jp">乗り場</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">のりば (노리바)</div><div class="s-meaning">타는 곳, 승강장</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 10 / 30</span><div class="s-jp">乗り換え</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">のりかえ (노리카에)</div><div class="s-meaning">환승, 갈아타기</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 11 / 30</span><div class="s-jp">終電</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">しゅうでん (슈덴)</div><div class="s-meaning">막차</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 12 / 30</span><div class="s-jp">降りる</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">おりる (오리루)</div><div class="s-meaning">내리다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 13 / 30</span><div class="s-jp">乗る</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">のる (노루)</div><div class="s-meaning">타다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 14 / 30</span><div class="s-jp">歩く</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">あるく (아루쿠)</div><div class="s-meaning">걷다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 15 / 30</span><div class="s-jp">曲がる</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">まがる (마가루)</div><div class="s-meaning">돌다, 꺾다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 16 / 30</span><div class="s-jp">まっすぐ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">맛스구</div><div class="s-meaning">똑바로, 직진</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 17 / 30</span><div class="s-jp">右</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">みぎ (미기)</div><div class="s-meaning">오른쪽</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 18 / 30</span><div class="s-jp">左</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ひだり (히다리)</div><div class="s-meaning">왼쪽</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 19 / 30</span><div class="s-jp">前</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">まえ (마에)</div><div class="s-meaning">앞</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 20 / 30</span><div class="s-jp">後ろ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">うしろ (우시로)</div><div class="s-meaning">뒤</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 21 / 30</span><div class="s-jp">近く</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ちかく (치카쿠)</div><div class="s-meaning">근처, 가까움</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 22 / 30</span><div class="s-jp">遠い</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">とおい (토오이)</div><div class="s-meaning">멀다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 23 / 30</span><div class="s-jp">隣</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">となり (토나리)</div><div class="s-meaning">옆</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 24 / 30</span><div class="s-jp">角</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">かど (카도)</div><div class="s-meaning">모퉁이, 코너</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 25 / 30</span><div class="s-jp">信号</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">しんごう (신고)</div><div class="s-meaning">신호등</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 26 / 30</span><div class="s-jp">横断歩道</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">おうだんほどう (오단호도)</div><div class="s-meaning">횡단보도</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 27 / 30</span><div class="s-jp">地図</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ちず (치즈)</div><div class="s-meaning">지도</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 28 / 30</span><div class="s-jp">時間</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">じかん (지칸)</div><div class="s-meaning">시간</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 29 / 30</span><div class="s-jp">分</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ふん·ぷん (훈·푼)</div><div class="s-meaning">분 (시간 단위)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 단어 30 / 30</span><div class="s-jp">迷う</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">まよう (마요우)</div><div class="s-meaning">길을 잃다, 헤매다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-sentences"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 1 / 10</span><div class="s-jp sentence">まっすぐ行って、右に曲がってください。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">まっすぐいって、みぎにまがってください (맛스구 잇테, 미기니 마갓테 쿠다사이.)</div><div class="s-meaning">직진해서 오른쪽으로 돌아 주세요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 2 / 10</span><div class="s-jp sentence">改札を出て、左です。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">かいさつをでて、ひだりです (카이사츠오 데테, 히다리데스.)</div><div class="s-meaning">개찰구를 나가서 왼쪽이에요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 3 / 10</span><div class="s-jp sentence">ここから歩いて何分かかりますか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">ここからあるいてなんぷんかかりますか (코코카라 아루이테 난푼 카카리마스카.)</div><div class="s-meaning">여기서 걸어서 몇 분 걸리나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 4 / 10</span><div class="s-jp sentence">この電車は渋谷に行きますか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">このでんしゃはしぶやにいきますか (코노 덴샤와 시부야니 이키마스카.)</div><div class="s-meaning">이 전철은 시부야에 가나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 5 / 10</span><div class="s-jp sentence">次の駅で乗り換えます。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">つぎのえきでのりかえます (츠기노 에키데 노리카에마스.)</div><div class="s-meaning">다음 역에서 갈아타요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 6 / 10</span><div class="s-jp sentence">バス乗り場はどちらですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">ばすのりばはどちらですか (바스 노리바와 도치라데스카.)</div><div class="s-meaning">버스 타는 곳은 어느 쪽인가요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 7 / 10</span><div class="s-jp sentence">次の信号を渡ってください。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">つぎのしんごうをわたってください (츠기노 신고오 와탓테 쿠다사이.)</div><div class="s-meaning">다음 신호등을 건너 주세요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 8 / 10</span><div class="s-jp sentence">ちょっと道に迷いました。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">ちょっとみちにまよいました (촛토 미치니 마요이마시타.)</div><div class="s-meaning">길을 좀 잃었어요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 9 / 10</span><div class="s-jp sentence">地図を見てもいいですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">ちずをみてもいいですか (치즈오 미테모 이이데스카.)</div><div class="s-meaning">지도 좀 봐도 될까요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 3 · 문장 10 / 10</span><div class="s-jp sentence">終電は何時ですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">しゅうでんはなんじですか (슈덴와 난지데스카.)</div><div class="s-meaning">막차는 몇 시인가요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-quiz"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 1 / 10</span><div class="s-q">일본 역 안내판에서 &#x27;出口(데구치)&#x27;의 뜻은?</div><div class="s-choices">1. 입구<br>2. 출구<br>3. 환승<br>4. 승강장</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">出口(でぐち) = 출구, 入口(いりぐち) = 입구</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 2 / 10</span><div class="s-q">지하철을 타기 위해 통과하는 &#x27;改札(카이사츠)&#x27;는 무엇인가요?</div><div class="s-choices">1. 개찰구<br>2. 매표소<br>3. 보관함<br>4. 횡단보도</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">改札(かいさつ) = 개찰구</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 3 / 10</span><div class="s-q">길 안내를 받을 때 &#x27;まっすぐ(맛스구)&#x27;라고 하면 어느 방향일까요?</div><div class="s-choices">1. 오른쪽<br>2. 왼쪽<br>3. 똑바로(직진)<br>4. 뒤쪽</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">まっすぐ = 똑바로, 직진</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 4 / 10</span><div class="s-q">일본어로 &#x27;오른쪽&#x27;과 &#x27;왼쪽&#x27;이 올바르게 짝지어진 것은?</div><div class="s-choices">1. 右(미기) · 左(히다리)<br>2. 右(히다리) · 左(미기)<br>3. 前(마에) · 後ろ(우시로)<br>4. 近く(치카쿠) · 遠い(토오이)</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">右(みぎ) = 오른쪽, 左(ひだり) = 왼쪽</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 5 / 10</span><div class="s-q">다음 역에서 전철을 갈아타야 할 때 쓰는 단어 &#x27;乗り換え(노리카에)&#x27;의 뜻은?</div><div class="s-choices">1. 하차<br>2. 환승<br>3. 막차<br>4. 출발</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">乗り換え(のりかえ) = 환승, 갈아타기</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 6 / 10</span><div class="s-q">목적지에 도착해 버스나 전철에서 &#x27;내리다&#x27;를 뜻하는 동사는?</div><div class="s-choices">1. 乗る (노루)<br>2. 歩く (아루쿠)<br>3. 降りる (오리루)<br>4. 曲がる (마가루)</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">降りる(おりる) = 내리다, 乗る(のる) = 타다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 7 / 10</span><div class="s-q">밤늦게 숙소로 돌아갈 때 꼭 확인해야 하는 &#x27;終電(슈덴)&#x27;의 뜻은?</div><div class="s-choices">1. 첫차<br>2. 급행열차<br>3. 막차<br>4. 지하철</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">終電(しゅうでん) = 막차</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 8 / 10</span><div class="s-q">길을 물어볼 때 &#x27;ちょっと道に迷いました&#x27;라고 했다면 무슨 뜻일까요?</div><div class="s-choices">1. 여기서 걸어서 몇 분인가요?<br>2. 길을 좀 잃었어요<br>3. 지도를 보여 주세요<br>4. 다음 신호등을 건너세요</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">道(みち) = 길, 迷う(まよう) = 길을 잃다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 9 / 10</span><div class="s-q">길을 건널 때 찾는 &#x27;信号(신고)&#x27;의 뜻은?</div><div class="s-choices">1. 모퉁이<br>2. 횡단보도<br>3. 신호등<br>4. 정류장</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">信号(しんごう) = 신호등</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 3 · 시험 10 / 10</span><div class="s-q">가게나 역이 &#x27;멀다&#x27;를 뜻하는 일본어는?</div><div class="s-choices">1. 近く (치카쿠)<br>2. 隣 (토나리)<br>3. 遠い (토오이)<br>4. 前 (마에)</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">遠い(とおい) = 멀다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+      </div>
+      <div class="day-panel day-panel-2">
+        <div class="panel panel-words"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 1 / 30</span><div class="s-jp">おすすめ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">오스스메</div><div class="s-meaning">추천 (메뉴)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 2 / 30</span><div class="s-jp">注文</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ちゅうもん (주몬)</div><div class="s-meaning">주문</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 3 / 30</span><div class="s-jp">予約</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">よやく (요야쿠)</div><div class="s-meaning">예약</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 4 / 30</span><div class="s-jp">店員</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">てんいん (텐인)</div><div class="s-meaning">점원 / 직원</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 5 / 30</span><div class="s-jp">一人</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ひとり (히토리)</div><div class="s-meaning">한 명</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 6 / 30</span><div class="s-jp">二人</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ふたり (후타리)</div><div class="s-meaning">두 명</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 7 / 30</span><div class="s-jp">席</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">せき (세키)</div><div class="s-meaning">자리 / 좌석</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 8 / 30</span><div class="s-jp">禁煙</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">きんえん (킨엔)</div><div class="s-meaning">금연</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 9 / 30</span><div class="s-jp">飲み物</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">のみもの (노미모노)</div><div class="s-meaning">마실 것 / 음료</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 10 / 30</span><div class="s-jp">食べ物</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">たべもの (타베모노)</div><div class="s-meaning">먹을 것 / 음식</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 11 / 30</span><div class="s-jp">ご飯</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ごはん (고한)</div><div class="s-meaning">밥 / 식사</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 12 / 30</span><div class="s-jp">パン</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">판</div><div class="s-meaning">빵</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 13 / 30</span><div class="s-jp">肉</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">にく (니쿠)</div><div class="s-meaning">고기</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 14 / 30</span><div class="s-jp">魚</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">さかな (사카나)</div><div class="s-meaning">생선</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 15 / 30</span><div class="s-jp">野菜</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">やさい (야사이)</div><div class="s-meaning">야채 / 채소</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 16 / 30</span><div class="s-jp">コーヒー</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">코히</div><div class="s-meaning">커피</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 17 / 30</span><div class="s-jp">お茶</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">おちゃ (오차)</div><div class="s-meaning">차 (녹차 등)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 18 / 30</span><div class="s-jp">ビール</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">비루</div><div class="s-meaning">맥주</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 19 / 30</span><div class="s-jp">氷</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">こおり (코오리)</div><div class="s-meaning">얼음</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 20 / 30</span><div class="s-jp">辛い</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">からい (카라이)</div><div class="s-meaning">맵다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 21 / 30</span><div class="s-jp">甘い</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">あまい (아마이)</div><div class="s-meaning">달다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 22 / 30</span><div class="s-jp">熱い</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">あつい (아츠이)</div><div class="s-meaning">뜨겁다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 23 / 30</span><div class="s-jp">冷たい</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">つめたい (츠메타이)</div><div class="s-meaning">차갑다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 24 / 30</span><div class="s-jp">お箸</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">おはし (오하시)</div><div class="s-meaning">젓가락</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 25 / 30</span><div class="s-jp">袋</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">ふくろ (후쿠로)</div><div class="s-meaning">봉투 / 봉지</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 26 / 30</span><div class="s-jp">温める</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">あたためる (아타타메루)</div><div class="s-meaning">데우다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 27 / 30</span><div class="s-jp">持ち帰り</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">もちかえり (모치카에리)</div><div class="s-meaning">포장 / 테이크아웃</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 28 / 30</span><div class="s-jp">現金</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">げんきん (겐킨)</div><div class="s-meaning">현금</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 29 / 30</span><div class="s-jp">レシート</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">레시토</div><div class="s-meaning">영수증</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 단어 30 / 30</span><div class="s-jp">ごちそうさまでした</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">고치소사마데시타</div><div class="s-meaning">잘 먹었습니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-sentences"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 1 / 10</span><div class="s-jp sentence">二人ですけど、席ありますか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">ふたりですけど、せきありますか (후타리데스케도, 세키 아리마스카)</div><div class="s-meaning">두 명인데, 자리 있나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 2 / 10</span><div class="s-jp sentence">おすすめは何ですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">おすすめはなんですか (오스스메와 난데스카)</div><div class="s-meaning">추천 메뉴는 무엇인가요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 3 / 10</span><div class="s-jp sentence">コーヒーを一つください。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">コーヒーをひとつください (코히오 히토츠 쿠다사이)</div><div class="s-meaning">커피 한 잔 주세요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 4 / 10</span><div class="s-jp sentence">持ち帰りでお願いします。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">もちかえりでおねがいします (모치카에리데 오네가이시마스)</div><div class="s-meaning">포장으로 부탁합니다.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 5 / 10</span><div class="s-jp sentence">ここで食べます。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">ここでたべます (코코데 타베마스)</div><div class="s-meaning">여기서 먹고 갈게요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 6 / 10</span><div class="s-jp sentence">氷なしでお願いします。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">こおりなしでおねがいします (코오리 나시데 오네가이시마스)</div><div class="s-meaning">얼음 빼고 부탁합니다.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 7 / 10</span><div class="s-jp sentence">あまり辛くないですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">あまりからくないですか (아마리 카라쿠나이데스카)</div><div class="s-meaning">별로 안 맵나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 8 / 10</span><div class="s-jp sentence">温めてもらえますか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">あたためてもらえますか (아타타메테 모라에마스카)</div><div class="s-meaning">데워 주실 수 있나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 9 / 10</span><div class="s-jp sentence">袋はいりません。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">ふくろはいりません (후쿠로와 이리마센)</div><div class="s-meaning">봉투는 필요 없어요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 2 · 문장 10 / 10</span><div class="s-jp sentence">ごちそうさまでした。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">고치소사마데시타</div><div class="s-meaning">잘 먹었습니다!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-quiz"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 1 / 10</span><div class="s-q">식당에서 &#x27;추천 메뉴는 무엇인가요?&#x27;라고 묻고 싶을 때, &#x27;おすすめ&#x27;의 뜻은?</div><div class="s-choices">1. 할인<br>2. 추천<br>3. 예약<br>4. 영수증</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">おすすめ(오스스메) = 추천</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 2 / 10</span><div class="s-q">카페에서 테이크아웃할 때 쓰는 표현 &#x27;持ち帰り(모치카에리)&#x27;의 뜻은?</div><div class="s-choices">1. 포장/테이크아웃<br>2. 여기서 식사<br>3. 리필<br>4. 주문 취소</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">持ち帰り(모치카에리) = 포장/테이크아웃</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 3 / 10</span><div class="s-q">편의점에서 직원이 도시락을 보며 물어볼 수 있는 &#x27;温める(아타타메루)&#x27;의 뜻은?</div><div class="s-choices">1. 포장하다<br>2. 자르다<br>3. 데우다<br>4. 교환하다</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">温める(아타타메루) = 데우다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 4 / 10</span><div class="s-q">음료를 주문할 때 &#x27;氷なしでお願いします&#x27;라고 했다면 무슨 요청일까요?</div><div class="s-choices">1. 얼음 많이 주세요<br>2. 얼음 빼고 주세요<br>3. 뜨겁게 주세요<br>4. 설탕 빼고 주세요</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">氷(こおり) = 얼음, なし = 없음</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 5 / 10</span><div class="s-q">편의점 계산대에서 &#x27;袋はいりません&#x27;의 알맞은 뜻은?</div><div class="s-choices">1. 봉투 하나 주세요<br>2. 봉투는 필요 없어요<br>3. 영수증 주세요<br>4. 현금으로 낼게요</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">袋(ふくろ) = 봉투, いりません = 필요 없어요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 6 / 10</span><div class="s-q">맛을 표현하는 단어 중 &#x27;辛い(카라이)&#x27;의 뜻은?</div><div class="s-choices">1. 달다<br>2. 짜다<br>3. 맵다<br>4. 쓰다</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">辛い(からい) = 맵다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 7 / 10</span><div class="s-q">식당에 들어가서 &#x27;二人ですけど、席ありますか&#x27;라고 물었다면 무슨 뜻일까요?</div><div class="s-choices">1. 두 명인데 자리 있나요?<br>2. 예약했는데 자리 어디예요?<br>3. 메뉴판 두 개 주세요<br>4. 금연석 있나요?</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">二人(ふたり) = 두 명, 席(せき) = 자리</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 8 / 10</span><div class="s-q">음료나 물이 &#x27;차갑다&#x27;라고 할 때 알맞은 일본어는?</div><div class="s-choices">1. 熱い (아츠이)<br>2. 甘い (아마이)<br>3. 冷たい (츠메타이)<br>4. 高い (타카이)</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">冷たい(つめたい) = 차갑다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 9 / 10</span><div class="s-q">식당에서 식사를 마치고 나올 때 점원에게 건네는 인사말은?</div><div class="s-choices">1. おねがいします<br>2. ごちそうさまでした<br>3. すみません<br>4. はじめまして</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">ごちそうさまでした = 잘 먹었습니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 2 · 시험 10 / 10</span><div class="s-q">&#x27;젓가락&#x27;을 뜻하는 일본어 &#x27;お箸&#x27;의 읽기는?</div><div class="s-choices">1. おはし (오하시)<br>2. おちゃ (오차)<br>3. ごはん (고한)<br>4. さかな (사카나)</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">お箸(おはし) = 젓가락</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+      </div>
+      <div class="day-panel day-panel-1">
+        <div class="panel panel-words"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 1 / 30</span><div class="s-jp">こんにちは</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">곤니치와</div><div class="s-meaning">안녕하세요 (낮 인사)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 2 / 30</span><div class="s-jp">おはようございます</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">오하요 고자이마스</div><div class="s-meaning">안녕하세요 (아침 인사)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 3 / 30</span><div class="s-jp">こんばんは</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">곤방와</div><div class="s-meaning">안녕하세요 (저녁 인사)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 4 / 30</span><div class="s-jp">ありがとうございます</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">아리가토 고자이마스</div><div class="s-meaning">감사합니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 5 / 30</span><div class="s-jp">すみません</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">스미마센</div><div class="s-meaning">죄송합니다 / 저기요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 6 / 30</span><div class="s-jp">ごめんなさい</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">고멘나사이</div><div class="s-meaning">미안해요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 7 / 30</span><div class="s-jp">はい</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">하이</div><div class="s-meaning">네</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 8 / 30</span><div class="s-jp">いいえ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">이이에</div><div class="s-meaning">아니요</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 9 / 30</span><div class="s-jp">お願いします</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">おねがいします (오네가이시마스)</div><div class="s-meaning">부탁합니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 10 / 30</span><div class="s-jp">大丈夫です</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">だいじょうぶです (다이조부데스)</div><div class="s-meaning">괜찮습니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 11 / 30</span><div class="s-jp">わかりました</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">와카리마시타</div><div class="s-meaning">알겠습니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 12 / 30</span><div class="s-jp">わかりません</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">와카리마센</div><div class="s-meaning">모르겠습니다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 13 / 30</span><div class="s-jp">これ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">코레</div><div class="s-meaning">이것</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 14 / 30</span><div class="s-jp">それ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">소레</div><div class="s-meaning">그것</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 15 / 30</span><div class="s-jp">あれ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">아레</div><div class="s-meaning">저것</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 16 / 30</span><div class="s-jp">ここ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">코코</div><div class="s-meaning">여기</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 17 / 30</span><div class="s-jp">そこ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">소코</div><div class="s-meaning">거기</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 18 / 30</span><div class="s-jp">あそこ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">아소코</div><div class="s-meaning">저기</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 19 / 30</span><div class="s-jp">いくら</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">이쿠라</div><div class="s-meaning">얼마</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 20 / 30</span><div class="s-jp">どこ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">도코</div><div class="s-meaning">어디</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 21 / 30</span><div class="s-jp">いつ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">이츠</div><div class="s-meaning">언제</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 22 / 30</span><div class="s-jp">だれ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">다레</div><div class="s-meaning">누구</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 23 / 30</span><div class="s-jp">なに</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">나니</div><div class="s-meaning">무엇</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 24 / 30</span><div class="s-jp">駅</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">えき (에키)</div><div class="s-meaning">역</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 25 / 30</span><div class="s-jp">トイレ</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">토이레</div><div class="s-meaning">화장실</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 26 / 30</span><div class="s-jp">水</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">みず (미즈)</div><div class="s-meaning">물</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 27 / 30</span><div class="s-jp">おいしい</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">오이시이</div><div class="s-meaning">맛있다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 28 / 30</span><div class="s-jp">高い</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">たかい (타카이)</div><div class="s-meaning">비싸다 / 높다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 29 / 30</span><div class="s-jp">安い</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">やすい (야스이)</div><div class="s-meaning">싸다</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 단어 30 / 30</span><div class="s-jp">またね</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻과 읽기가 나와요</span></summary><div class="s-back"><div class="s-reading">마타네</div><div class="s-meaning">또 봐요!</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-sentences"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 1 / 10</span><div class="s-jp sentence">すみません、これください。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">스미마센, 코레 쿠다사이.</div><div class="s-meaning">저기요, 이것 주세요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 2 / 10</span><div class="s-jp sentence">これはいくらですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">코레와 이쿠라데스카.</div><div class="s-meaning">이것은 얼마인가요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 3 / 10</span><div class="s-jp sentence">トイレはどこですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">토이레와 도코데스카.</div><div class="s-meaning">화장실은 어디인가요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 4 / 10</span><div class="s-jp sentence">駅はどこですか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">에키와 도코데스카.</div><div class="s-meaning">역은 어디인가요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 5 / 10</span><div class="s-jp sentence">お水をお願いします。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">오미즈오 오네가이시마스.</div><div class="s-meaning">물 좀 부탁합니다.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 6 / 10</span><div class="s-jp sentence">メニューをください。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">메뉴오 쿠다사이.</div><div class="s-meaning">메뉴판 주세요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 7 / 10</span><div class="s-jp sentence">お会計お願いします。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">오카이케이 오네가이시마스.</div><div class="s-meaning">계산 부탁합니다.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 8 / 10</span><div class="s-jp sentence">カードで払えますか。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">카도데 하라에마스카.</div><div class="s-meaning">카드로 결제할 수 있나요?</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 9 / 10</span><div class="s-jp sentence">とてもおいしいです。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">토테모 오이시이데스.</div><div class="s-meaning">정말 맛있어요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge">Day 1 · 문장 10 / 10</span><div class="s-jp sentence">日本語がわかりません。</div><span class="s-hint">네모 칸 아무 데나 누르면 뜻이 나와요</span></summary><div class="s-back"><div class="s-reading">니혼고가 와카리마센.</div><div class="s-meaning">일본어를 잘 모르겠어요.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+        <div class="panel panel-quiz"><div class="deck-scroll">
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 1 / 10</span><div class="s-q">「おはようございます」의 뜻은?</div><div class="s-choices">1. 안녕하세요 (아침)<br>2. 안녕하세요 (저녁)<br>3. 감사합니다<br>4. 죄송합니다</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">오하요 고자이마스</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 2 / 10</span><div class="s-q">&quot;이것은 얼마인가요?&quot;는 일본어로?</div><div class="s-choices">1. トイレはどこですか。<br>2. これはいくらですか。<br>3. わかりました。<br>4. 大丈夫です。</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">코레와 이쿠라데스카.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 3 / 10</span><div class="s-q">「駅 (えき)」는 무슨 뜻일까요?</div><div class="s-choices">1. 화장실<br>2. 물<br>3. 역<br>4. 메뉴</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">에키 (역)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 4 / 10</span><div class="s-q">식당에서 &quot;계산 부탁합니다&quot;는?</div><div class="s-choices">1. お願いします<br>2. ごめんなさい<br>3. お会計お願いします<br>4. またね</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">오카이케이 오네가이시마스</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 5 / 10</span><div class="s-q">「安い (やすい)」의 뜻은?</div><div class="s-choices">1. 비싸다<br>2. 싸다<br>3. 맛있다<br>4. 괜찮다</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">야스이 (싸다)</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 6 / 10</span><div class="s-q">&quot;화장실은 어디인가요?&quot;는?</div><div class="s-choices">1. トイレはどこですか。<br>2. 駅はどこですか。<br>3. お水をお願いします。<br>4. カードで払えますか。</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">토이레와 도코데스카.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 7 / 10</span><div class="s-q">「大丈夫です」의 읽기와 뜻은?</div><div class="s-choices">1. 와카리마시타 — 알겠습니다<br>2. 다이조부데스 — 괜찮습니다<br>3. 스미마센 — 죄송합니다<br>4. 오이시이 — 맛있다</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">だいじょうぶです</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 8 / 10</span><div class="s-q">&quot;저기요, 이것 주세요.&quot;는?</div><div class="s-choices">1. すみません、これください。<br>2. メニューをください。<br>3. とてもおいしいです。<br>4. 日本語がわかりません。</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 1번</div><div class="s-reading">스미마센, 코레 쿠다사이.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 9 / 10</span><div class="s-q">「ここ · そこ · あそこ」는 무엇을 뜻할까요?</div><div class="s-choices">1. 이것 · 그것 · 저것<br>2. 여기 · 거기 · 저기<br>3. 언제 · 누구 · 무엇<br>4. 네 · 아니요 · 몰라요</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 2번</div><div class="s-reading">코코 · 소코 · 아소코</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+          <div class="slide"><details class="one-card"><summary><span class="s-badge quiz">Day 1 · 시험 10 / 10</span><div class="s-q">&quot;카드로 결제할 수 있나요?&quot;는?</div><div class="s-choices">1. お水をお願いします。<br>2. わかりません。<br>3. カードで払えますか。<br>4. ありがとうございます。</div><span class="s-hint">네모 칸을 누르면 정답이 나와요</span></summary><div class="s-back"><div class="s-meaning">정답: 3번</div><div class="s-reading">카도데 하라에마스카.</div><div class="s-close-hint">아무 데나 다시 누르면 접혀요</div></div></details></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.body.classList.add("js-ready");
+
+    const ALL_DAYS = [{"day": 3, "date": "2026-12-02", "label": "길 묻기 · 교통", "topic": "1단계 입문 · 길 묻기 & 전철·버스 교통", "words": [{"id": "w1", "type": "단어", "jp": "道", "reading": "みち (미치)", "meaning": "길, 도로"}, {"id": "w2", "type": "단어", "jp": "出口", "reading": "でぐち (데구치)", "meaning": "출구"}, {"id": "w3", "type": "단어", "jp": "入口", "reading": "いりぐち (이리구치)", "meaning": "입구"}, {"id": "w4", "type": "단어", "jp": "改札", "reading": "かいさつ (카이사츠)", "meaning": "개찰구"}, {"id": "w5", "type": "단어", "jp": "切符", "reading": "きっぷ (킷푸)", "meaning": "표, 승차권"}, {"id": "w6", "type": "단어", "jp": "電車", "reading": "でんしゃ (덴샤)", "meaning": "전철"}, {"id": "w7", "type": "단어", "jp": "地下鉄", "reading": "ちかてつ (치카테츠)", "meaning": "지하철"}, {"id": "w8", "type": "단어", "jp": "バス", "reading": "바스", "meaning": "버스"}, {"id": "w9", "type": "단어", "jp": "乗り場", "reading": "のりば (노리바)", "meaning": "타는 곳, 승강장"}, {"id": "w10", "type": "단어", "jp": "乗り換え", "reading": "のりかえ (노리카에)", "meaning": "환승, 갈아타기"}, {"id": "w11", "type": "단어", "jp": "終電", "reading": "しゅうでん (슈덴)", "meaning": "막차"}, {"id": "w12", "type": "단어", "jp": "降りる", "reading": "おりる (오리루)", "meaning": "내리다"}, {"id": "w13", "type": "단어", "jp": "乗る", "reading": "のる (노루)", "meaning": "타다"}, {"id": "w14", "type": "단어", "jp": "歩く", "reading": "あるく (아루쿠)", "meaning": "걷다"}, {"id": "w15", "type": "단어", "jp": "曲がる", "reading": "まがる (마가루)", "meaning": "돌다, 꺾다"}, {"id": "w16", "type": "단어", "jp": "まっすぐ", "reading": "맛스구", "meaning": "똑바로, 직진"}, {"id": "w17", "type": "단어", "jp": "右", "reading": "みぎ (미기)", "meaning": "오른쪽"}, {"id": "w18", "type": "단어", "jp": "左", "reading": "ひだり (히다리)", "meaning": "왼쪽"}, {"id": "w19", "type": "단어", "jp": "前", "reading": "まえ (마에)", "meaning": "앞"}, {"id": "w20", "type": "단어", "jp": "後ろ", "reading": "うしろ (우시로)", "meaning": "뒤"}, {"id": "w21", "type": "단어", "jp": "近く", "reading": "ちかく (치카쿠)", "meaning": "근처, 가까움"}, {"id": "w22", "type": "단어", "jp": "遠い", "reading": "とおい (토오이)", "meaning": "멀다"}, {"id": "w23", "type": "단어", "jp": "隣", "reading": "となり (토나리)", "meaning": "옆"}, {"id": "w24", "type": "단어", "jp": "角", "reading": "かど (카도)", "meaning": "모퉁이, 코너"}, {"id": "w25", "type": "단어", "jp": "信号", "reading": "しんごう (신고)", "meaning": "신호등"}, {"id": "w26", "type": "단어", "jp": "横断歩道", "reading": "おうだんほどう (오단호도)", "meaning": "횡단보도"}, {"id": "w27", "type": "단어", "jp": "地図", "reading": "ちず (치즈)", "meaning": "지도"}, {"id": "w28", "type": "단어", "jp": "時間", "reading": "じかん (지칸)", "meaning": "시간"}, {"id": "w29", "type": "단어", "jp": "分", "reading": "ふん·ぷん (훈·푼)", "meaning": "분 (시간 단위)"}, {"id": "w30", "type": "단어", "jp": "迷う", "reading": "まよう (마요우)", "meaning": "길을 잃다, 헤매다"}], "sentences": [{"id": "s1", "type": "문장", "jp": "まっすぐ行って、右に曲がってください。", "reading": "まっすぐいって、みぎにまがってください (맛스구 잇테, 미기니 마갓테 쿠다사이.)", "meaning": "직진해서 오른쪽으로 돌아 주세요."}, {"id": "s2", "type": "문장", "jp": "改札を出て、左です。", "reading": "かいさつをでて、ひだりです (카이사츠오 데테, 히다리데스.)", "meaning": "개찰구를 나가서 왼쪽이에요."}, {"id": "s3", "type": "문장", "jp": "ここから歩いて何分かかりますか。", "reading": "ここからあるいてなんぷんかかりますか (코코카라 아루이테 난푼 카카리마스카.)", "meaning": "여기서 걸어서 몇 분 걸리나요?"}, {"id": "s4", "type": "문장", "jp": "この電車は渋谷に行きますか。", "reading": "このでんしゃはしぶやにいきますか (코노 덴샤와 시부야니 이키마스카.)", "meaning": "이 전철은 시부야에 가나요?"}, {"id": "s5", "type": "문장", "jp": "次の駅で乗り換えます。", "reading": "つぎのえきでのりかえます (츠기노 에키데 노리카에마스.)", "meaning": "다음 역에서 갈아타요."}, {"id": "s6", "type": "문장", "jp": "バス乗り場はどちらですか。", "reading": "ばすのりばはどちらですか (바스 노리바와 도치라데스카.)", "meaning": "버스 타는 곳은 어느 쪽인가요?"}, {"id": "s7", "type": "문장", "jp": "次の信号を渡ってください。", "reading": "つぎのしんごうをわたってください (츠기노 신고오 와탓테 쿠다사이.)", "meaning": "다음 신호등을 건너 주세요."}, {"id": "s8", "type": "문장", "jp": "ちょっと道に迷いました。", "reading": "ちょっとみちにまよいました (촛토 미치니 마요이마시타.)", "meaning": "길을 좀 잃었어요."}, {"id": "s9", "type": "문장", "jp": "地図を見てもいいですか。", "reading": "ちずをみてもいいですか (치즈오 미테모 이이데스카.)", "meaning": "지도 좀 봐도 될까요?"}, {"id": "s10", "type": "문장", "jp": "終電は何時ですか。", "reading": "しゅうでんはなんじですか (슈덴와 난지데스카.)", "meaning": "막차는 몇 시인가요?"}], "quiz": [{"q": "일본 역 안내판에서 '出口(데구치)'의 뜻은?", "opts": ["입구", "출구", "환승", "승강장"], "ans": 1, "exp": "出口(でぐち) = 출구, 入口(いりぐち) = 입구"}, {"q": "지하철을 타기 위해 통과하는 '改札(카이사츠)'는 무엇인가요?", "opts": ["개찰구", "매표소", "보관함", "횡단보도"], "ans": 0, "exp": "改札(かいさつ) = 개찰구"}, {"q": "길 안내를 받을 때 'まっすぐ(맛스구)'라고 하면 어느 방향일까요?", "opts": ["오른쪽", "왼쪽", "똑바로(직진)", "뒤쪽"], "ans": 2, "exp": "まっすぐ = 똑바로, 직진"}, {"q": "일본어로 '오른쪽'과 '왼쪽'이 올바르게 짝지어진 것은?", "opts": ["右(미기) · 左(히다리)", "右(히다리) · 左(미기)", "前(마에) · 後ろ(우시로)", "近く(치카쿠) · 遠い(토오이)"], "ans": 0, "exp": "右(みぎ) = 오른쪽, 左(ひだり) = 왼쪽"}, {"q": "다음 역에서 전철을 갈아타야 할 때 쓰는 단어 '乗り換え(노리카에)'의 뜻은?", "opts": ["하차", "환승", "막차", "출발"], "ans": 1, "exp": "乗り換え(のりかえ) = 환승, 갈아타기"}, {"q": "목적지에 도착해 버스나 전철에서 '내리다'를 뜻하는 동사는?", "opts": ["乗る (노루)", "歩く (아루쿠)", "降りる (오리루)", "曲がる (마가루)"], "ans": 2, "exp": "降りる(おりる) = 내리다, 乗る(のる) = 타다"}, {"q": "밤늦게 숙소로 돌아갈 때 꼭 확인해야 하는 '終電(슈덴)'의 뜻은?", "opts": ["첫차", "급행열차", "막차", "지하철"], "ans": 2, "exp": "終電(しゅうでん) = 막차"}, {"q": "길을 물어볼 때 'ちょっと道に迷いました'라고 했다면 무슨 뜻일까요?", "opts": ["여기서 걸어서 몇 분인가요?", "길을 좀 잃었어요", "지도를 보여 주세요", "다음 신호등을 건너세요"], "ans": 1, "exp": "道(みち) = 길, 迷う(まよう) = 길을 잃다"}, {"q": "길을 건널 때 찾는 '信号(신고)'의 뜻은?", "opts": ["모퉁이", "횡단보도", "신호등", "정류장"], "ans": 2, "exp": "信号(しんごう) = 신호등"}, {"q": "가게나 역이 '멀다'를 뜻하는 일본어는?", "opts": ["近く (치카쿠)", "隣 (토나리)", "遠い (토오이)", "前 (마에)"], "ans": 2, "exp": "遠い(とおい) = 멀다"}]}, {"day": 2, "date": "2026-12-01", "label": "식당/카페/편의점", "topic": "식당 · 카페 주문 · 편의점", "words": [{"id": "w1", "jp": "おすすめ", "reading": "오스스메", "meaning": "추천 (메뉴)"}, {"id": "w2", "jp": "注文", "reading": "ちゅうもん (주몬)", "meaning": "주문"}, {"id": "w3", "jp": "予約", "reading": "よやく (요야쿠)", "meaning": "예약"}, {"id": "w4", "jp": "店員", "reading": "てんいん (텐인)", "meaning": "점원 / 직원"}, {"id": "w5", "jp": "一人", "reading": "ひとり (히토리)", "meaning": "한 명"}, {"id": "w6", "jp": "二人", "reading": "ふたり (후타리)", "meaning": "두 명"}, {"id": "w7", "jp": "席", "reading": "せき (세키)", "meaning": "자리 / 좌석"}, {"id": "w8", "jp": "禁煙", "reading": "きんえん (킨엔)", "meaning": "금연"}, {"id": "w9", "jp": "飲み物", "reading": "のみもの (노미모노)", "meaning": "마실 것 / 음료"}, {"id": "w10", "jp": "食べ物", "reading": "たべもの (타베모노)", "meaning": "먹을 것 / 음식"}, {"id": "w11", "jp": "ご飯", "reading": "ごはん (고한)", "meaning": "밥 / 식사"}, {"id": "w12", "jp": "パン", "reading": "판", "meaning": "빵"}, {"id": "w13", "jp": "肉", "reading": "にく (니쿠)", "meaning": "고기"}, {"id": "w14", "jp": "魚", "reading": "さかな (사카나)", "meaning": "생선"}, {"id": "w15", "jp": "野菜", "reading": "やさい (야사이)", "meaning": "야채 / 채소"}, {"id": "w16", "jp": "コーヒー", "reading": "코히", "meaning": "커피"}, {"id": "w17", "jp": "お茶", "reading": "おちゃ (오차)", "meaning": "차 (녹차 등)"}, {"id": "w18", "jp": "ビール", "reading": "비루", "meaning": "맥주"}, {"id": "w19", "jp": "氷", "reading": "こおり (코오리)", "meaning": "얼음"}, {"id": "w20", "jp": "辛い", "reading": "からい (카라이)", "meaning": "맵다"}, {"id": "w21", "jp": "甘い", "reading": "あまい (아마이)", "meaning": "달다"}, {"id": "w22", "jp": "熱い", "reading": "あつい (아츠이)", "meaning": "뜨겁다"}, {"id": "w23", "jp": "冷たい", "reading": "つめたい (츠메타이)", "meaning": "차갑다"}, {"id": "w24", "jp": "お箸", "reading": "おはし (오하시)", "meaning": "젓가락"}, {"id": "w25", "jp": "袋", "reading": "ふくろ (후쿠로)", "meaning": "봉투 / 봉지"}, {"id": "w26", "jp": "温める", "reading": "あたためる (아타타메루)", "meaning": "데우다"}, {"id": "w27", "jp": "持ち帰り", "reading": "もちかえり (모치카에리)", "meaning": "포장 / 테이크아웃"}, {"id": "w28", "jp": "現金", "reading": "げんきん (겐킨)", "meaning": "현금"}, {"id": "w29", "jp": "レシート", "reading": "레시토", "meaning": "영수증"}, {"id": "w30", "jp": "ごちそうさまでした", "reading": "고치소사마데시타", "meaning": "잘 먹었습니다"}], "sentences": [{"id": "s1", "jp": "二人ですけど、席ありますか。", "reading": "ふたりですけど、せきありますか (후타리데스케도, 세키 아리마스카)", "meaning": "두 명인데, 자리 있나요?"}, {"id": "s2", "jp": "おすすめは何ですか。", "reading": "おすすめはなんですか (오스스메와 난데스카)", "meaning": "추천 메뉴는 무엇인가요?"}, {"id": "s3", "jp": "コーヒーを一つください。", "reading": "コーヒーをひとつください (코히오 히토츠 쿠다사이)", "meaning": "커피 한 잔 주세요."}, {"id": "s4", "jp": "持ち帰りでお願いします。", "reading": "もちかえりでおねがいします (모치카에리데 오네가이시마스)", "meaning": "포장으로 부탁합니다."}, {"id": "s5", "jp": "ここで食べます。", "reading": "ここでたべます (코코데 타베마스)", "meaning": "여기서 먹고 갈게요."}, {"id": "s6", "jp": "氷なしでお願いします。", "reading": "こおりなしでおねがいします (코오리 나시데 오네가이시마스)", "meaning": "얼음 빼고 부탁합니다."}, {"id": "s7", "jp": "あまり辛くないですか。", "reading": "あまりからくないですか (아마리 카라쿠나이데스카)", "meaning": "별로 안 맵나요?"}, {"id": "s8", "jp": "温めてもらえますか。", "reading": "あたためてもらえますか (아타타메테 모라에마스카)", "meaning": "데워 주실 수 있나요?"}, {"id": "s9", "jp": "袋はいりません。", "reading": "ふくろはいりません (후쿠로와 이리마센)", "meaning": "봉투는 필요 없어요."}, {"id": "s10", "jp": "ごちそうさまでした。", "reading": "고치소사마데시타", "meaning": "잘 먹었습니다!"}], "quiz": [{"q": "식당에서 '추천 메뉴는 무엇인가요?'라고 묻고 싶을 때, 'おすすめ'의 뜻은?", "opts": ["할인", "추천", "예약", "영수증"], "ans": 1, "exp": "おすすめ(오스스메) = 추천"}, {"q": "카페에서 테이크아웃할 때 쓰는 표현 '持ち帰り(모치카에리)'의 뜻은?", "opts": ["포장/테이크아웃", "여기서 식사", "리필", "주문 취소"], "ans": 0, "exp": "持ち帰り(모치카에리) = 포장/테이크아웃"}, {"q": "편의점에서 직원이 도시락을 보며 물어볼 수 있는 '温める(아타타메루)'의 뜻은?", "opts": ["포장하다", "자르다", "데우다", "교환하다"], "ans": 2, "exp": "温める(아타타메루) = 데우다"}, {"q": "음료를 주문할 때 '氷なしでお願いします'라고 했다면 무슨 요청일까요?", "opts": ["얼음 많이 주세요", "얼음 빼고 주세요", "뜨겁게 주세요", "설탕 빼고 주세요"], "ans": 1, "exp": "氷(こおり) = 얼음, なし = 없음"}, {"q": "편의점 계산대에서 '袋はいりません'의 알맞은 뜻은?", "opts": ["봉투 하나 주세요", "봉투는 필요 없어요", "영수증 주세요", "현금으로 낼게요"], "ans": 1, "exp": "袋(ふくろ) = 봉투, いりません = 필요 없어요"}, {"q": "맛을 표현하는 단어 중 '辛い(카라이)'의 뜻은?", "opts": ["달다", "짜다", "맵다", "쓰다"], "ans": 2, "exp": "辛い(からい) = 맵다"}, {"q": "식당에 들어가서 '二人ですけど、席ありますか'라고 물었다면 무슨 뜻일까요?", "opts": ["두 명인데 자리 있나요?", "예약했는데 자리 어디예요?", "메뉴판 두 개 주세요", "금연석 있나요?"], "ans": 0, "exp": "二人(ふたり) = 두 명, 席(せき) = 자리"}, {"q": "음료나 물이 '차갑다'라고 할 때 알맞은 일본어는?", "opts": ["熱い (아츠이)", "甘い (아마이)", "冷たい (츠메타이)", "高い (타카이)"], "ans": 2, "exp": "冷たい(つめたい) = 차갑다"}, {"q": "식당에서 식사를 마치고 나올 때 점원에게 건네는 인사말은?", "opts": ["おねがいします", "ごちそうさまでした", "すみません", "はじめまして"], "ans": 1, "exp": "ごちそうさまでした = 잘 먹었습니다"}, {"q": "'젓가락'을 뜻하는 일본어 'お箸'의 읽기는?", "opts": ["おはし (오하시)", "おちゃ (오차)", "ごはん (고한)", "さかな (사카나)"], "ans": 0, "exp": "お箸(おはし) = 젓가락"}]}, {"day": 1, "date": "2026-11-30", "label": "여행 기초", "topic": "여행 기초 · 인사 · 식당/길찾기", "words": [{"id": "w1", "type": "단어", "jp": "こんにちは", "reading": "곤니치와", "meaning": "안녕하세요 (낮 인사)"}, {"id": "w2", "type": "단어", "jp": "おはようございます", "reading": "오하요 고자이마스", "meaning": "안녕하세요 (아침 인사)"}, {"id": "w3", "type": "단어", "jp": "こんばんは", "reading": "곤방와", "meaning": "안녕하세요 (저녁 인사)"}, {"id": "w4", "type": "단어", "jp": "ありがとうございます", "reading": "아리가토 고자이마스", "meaning": "감사합니다"}, {"id": "w5", "type": "단어", "jp": "すみません", "reading": "스미마센", "meaning": "죄송합니다 / 저기요"}, {"id": "w6", "type": "단어", "jp": "ごめんなさい", "reading": "고멘나사이", "meaning": "미안해요"}, {"id": "w7", "type": "단어", "jp": "はい", "reading": "하이", "meaning": "네"}, {"id": "w8", "type": "단어", "jp": "いいえ", "reading": "이이에", "meaning": "아니요"}, {"id": "w9", "type": "단어", "jp": "お願いします", "reading": "おねがいします (오네가이시마스)", "meaning": "부탁합니다"}, {"id": "w10", "type": "단어", "jp": "大丈夫です", "reading": "だいじょうぶです (다이조부데스)", "meaning": "괜찮습니다"}, {"id": "w11", "type": "단어", "jp": "わかりました", "reading": "와카리마시타", "meaning": "알겠습니다"}, {"id": "w12", "type": "단어", "jp": "わかりません", "reading": "와카리마센", "meaning": "모르겠습니다"}, {"id": "w13", "type": "단어", "jp": "これ", "reading": "코레", "meaning": "이것"}, {"id": "w14", "type": "단어", "jp": "それ", "reading": "소레", "meaning": "그것"}, {"id": "w15", "type": "단어", "jp": "あれ", "reading": "아레", "meaning": "저것"}, {"id": "w16", "type": "단어", "jp": "ここ", "reading": "코코", "meaning": "여기"}, {"id": "w17", "type": "단어", "jp": "そこ", "reading": "소코", "meaning": "거기"}, {"id": "w18", "type": "단어", "jp": "あそこ", "reading": "아소코", "meaning": "저기"}, {"id": "w19", "type": "단어", "jp": "いくら", "reading": "이쿠라", "meaning": "얼마"}, {"id": "w20", "type": "단어", "jp": "どこ", "reading": "도코", "meaning": "어디"}, {"id": "w21", "type": "단어", "jp": "いつ", "reading": "이츠", "meaning": "언제"}, {"id": "w22", "type": "단어", "jp": "だれ", "reading": "다레", "meaning": "누구"}, {"id": "w23", "type": "단어", "jp": "なに", "reading": "나니", "meaning": "무엇"}, {"id": "w24", "type": "단어", "jp": "駅", "reading": "えき (에키)", "meaning": "역"}, {"id": "w25", "type": "단어", "jp": "トイレ", "reading": "토이레", "meaning": "화장실"}, {"id": "w26", "type": "단어", "jp": "水", "reading": "みず (미즈)", "meaning": "물"}, {"id": "w27", "type": "단어", "jp": "おいしい", "reading": "오이시이", "meaning": "맛있다"}, {"id": "w28", "type": "단어", "jp": "高い", "reading": "たかい (타카이)", "meaning": "비싸다 / 높다"}, {"id": "w29", "type": "단어", "jp": "安い", "reading": "やすい (야스이)", "meaning": "싸다"}, {"id": "w30", "type": "단어", "jp": "またね", "reading": "마타네", "meaning": "또 봐요!"}], "sentences": [{"id": "s1", "type": "문장", "jp": "すみません、これください。", "reading": "스미마센, 코레 쿠다사이.", "meaning": "저기요, 이것 주세요."}, {"id": "s2", "type": "문장", "jp": "これはいくらですか。", "reading": "코레와 이쿠라데스카.", "meaning": "이것은 얼마인가요?"}, {"id": "s3", "type": "문장", "jp": "トイレはどこですか。", "reading": "토이레와 도코데스카.", "meaning": "화장실은 어디인가요?"}, {"id": "s4", "type": "문장", "jp": "駅はどこですか。", "reading": "에키와 도코데스카.", "meaning": "역은 어디인가요?"}, {"id": "s5", "type": "문장", "jp": "お水をお願いします。", "reading": "오미즈오 오네가이시마스.", "meaning": "물 좀 부탁합니다."}, {"id": "s6", "type": "문장", "jp": "メニューをください。", "reading": "메뉴오 쿠다사이.", "meaning": "메뉴판 주세요."}, {"id": "s7", "type": "문장", "jp": "お会計お願いします。", "reading": "오카이케이 오네가이시마스.", "meaning": "계산 부탁합니다."}, {"id": "s8", "type": "문장", "jp": "カードで払えますか。", "reading": "카도데 하라에마스카.", "meaning": "카드로 결제할 수 있나요?"}, {"id": "s9", "type": "문장", "jp": "とてもおいしいです。", "reading": "토테모 오이시이데스.", "meaning": "정말 맛있어요."}, {"id": "s10", "type": "문장", "jp": "日本語がわかりません。", "reading": "니혼고가 와카리마센.", "meaning": "일본어를 잘 모르겠어요."}], "quiz": [{"q": "「おはようございます」의 뜻은?", "opts": ["안녕하세요 (아침)", "안녕하세요 (저녁)", "감사합니다", "죄송합니다"], "ans": 0, "exp": "오하요 고자이마스"}, {"q": "\"이것은 얼마인가요?\"는 일본어로?", "opts": ["トイレはどこですか。", "これはいくらですか。", "わかりました。", "大丈夫です。"], "ans": 1, "exp": "코레와 이쿠라데스카."}, {"q": "「駅 (えき)」는 무슨 뜻일까요?", "opts": ["화장실", "물", "역", "메뉴"], "ans": 2, "exp": "에키 (역)"}, {"q": "식당에서 \"계산 부탁합니다\"는?", "opts": ["お願いします", "ごめんなさい", "お会計お願いします", "またね"], "ans": 2, "exp": "오카이케이 오네가이시마스"}, {"q": "「安い (やすい)」의 뜻은?", "opts": ["비싸다", "싸다", "맛있다", "괜찮다"], "ans": 1, "exp": "야스이 (싸다)"}, {"q": "\"화장실은 어디인가요?\"는?", "opts": ["トイレはどこですか。", "駅はどこですか。", "お水をお願いします。", "カードで払えますか。"], "ans": 0, "exp": "토이레와 도코데스카."}, {"q": "「大丈夫です」의 읽기와 뜻은?", "opts": ["와카리마시타 — 알겠습니다", "다이조부데스 — 괜찮습니다", "스미마센 — 죄송합니다", "오이시이 — 맛있다"], "ans": 1, "exp": "だいじょうぶです"}, {"q": "\"저기요, 이것 주세요.\"는?", "opts": ["すみません、これください。", "メニューをください。", "とてもおいしいです。", "日本語がわかりません。"], "ans": 0, "exp": "스미마센, 코레 쿠다사이."}, {"q": "「ここ · そこ · あそこ」는 무엇을 뜻할까요?", "opts": ["이것 · 그것 · 저것", "여기 · 거기 · 저기", "언제 · 누구 · 무엇", "네 · 아니요 · 몰라요"], "ans": 1, "exp": "코코 · 소코 · 아소코"}, {"q": "\"카드로 결제할 수 있나요?\"는?", "opts": ["お水をお願いします。", "わかりません。", "カードで払えますか。", "ありがとうございます。"], "ans": 2, "exp": "카도데 하라에마스카."}]}];
+    const MAIN_KEY = "jp";
+    const READ_KEY = "reading";
+    let activeDayObj = ALL_DAYS.find(x => x.day === 3) || ALL_DAYS[0];
+    let WORDS = activeDayObj.words;
+    let SENTENCES = activeDayObj.sentences;
+    let QUIZ = activeDayObj.quiz;
+
+    let mode = "words";
+    let deck = [...WORDS];
+    let idx = 0;
+    const known = new Set();
+
+    const cardEl = document.getElementById("card");
+    const frontType = document.getElementById("frontType");
+    const backType = document.getElementById("backType");
+    const frontText = document.getElementById("frontText");
+    const backMain = document.getElementById("backMain");
+    const backReading = document.getElementById("backReading");
+    const backMeaning = document.getElementById("backMeaning");
+    const backNote = document.getElementById("backNote");
+    const counter = document.getElementById("counter");
+    const bar = document.getElementById("bar");
+    const knownCount = document.getElementById("knownCount");
+    const knownBtn = document.getElementById("knownBtn");
+    const doneFront = document.getElementById("doneFront");
+    const doneBack = document.getElementById("doneBack");
+    const studyView = document.getElementById("studyView");
+    const quizView = document.getElementById("quizView");
+
+    function renderStudy() {
+      const item = deck[idx];
+      cardEl.classList.remove("flipped");
+      const kindLabel = item.type || (mode === "words" ? "단어" : "문장");
+      const label = `Day ${activeDayObj.day} · ${kindLabel} ${idx + 1}`;
+      frontType.textContent = label;
+      backType.textContent = label;
+      frontText.textContent = item[MAIN_KEY];
+      frontText.className = mode === "sentences" ? "jp-main sentence" : "jp-main";
+      backMain.textContent = item[MAIN_KEY];
+      backReading.textContent = item[READ_KEY] || "";
+      backMeaning.textContent = item.meaning;
+      backNote.textContent = item.note || "";
+      backNote.style.display = item.note ? "block" : "none";
+      counter.textContent = `${idx + 1} / ${deck.length}`;
+      bar.style.width = `${((idx + 1) / deck.length) * 100}%`;
+      const dayKnown = deck.filter(x => known.has(`${activeDayObj.day}:${x.id}`)).length;
+      knownCount.textContent = `외움 ${dayKnown}`;
+      const isKnown = known.has(`${activeDayObj.day}:${item.id}`);
+      doneFront.classList.toggle("show", isKnown);
+      doneBack.classList.toggle("show", isKnown);
+      knownBtn.textContent = isKnown ? "외움 해제" : "외웠어요 ✓";
+    }
+
+    let qIdx = 0, qScore = 0, qAnswered = false;
+    function renderQuiz() {
+      if (qIdx >= QUIZ.length) {
+        document.getElementById("qCounter").textContent = "완료!";
+        document.getElementById("qBar").style.width = "100%";
+        document.getElementById("qPrompt").textContent = `Day ${activeDayObj.day} 시험 끝! ${QUIZ.length}문제 중 ${qScore}문제 맞혔어요 🎉`;
+        document.getElementById("qOpts").innerHTML = "";
+        document.getElementById("qFeedback").textContent = "";
+        const nextBtn = document.getElementById("qNextBtn");
+        nextBtn.textContent = "↺ 다시 시험 보기";
+        nextBtn.style.display = "block";
+        nextBtn.onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+        return;
+      }
+      const q = QUIZ[qIdx];
+      qAnswered = false;
+      document.getElementById("qCounter").textContent = `Day ${activeDayObj.day} · 문제 ${qIdx + 1} / ${QUIZ.length}`;
+      document.getElementById("qBar").style.width = `${((qIdx + 1) / QUIZ.length) * 100}%`;
+      document.getElementById("qScore").textContent = `점수 ${qScore}`;
+      document.getElementById("qPrompt").textContent = q.q;
+      document.getElementById("qFeedback").textContent = "";
+      const nextBtn = document.getElementById("qNextBtn");
+      nextBtn.style.display = "none";
+      nextBtn.textContent = qIdx === QUIZ.length - 1 ? "결과 보기" : "다음 문제 →";
+      nextBtn.onclick = () => { qIdx++; renderQuiz(); };
+
+      const optsEl = document.getElementById("qOpts");
+      optsEl.innerHTML = "";
+      q.opts.forEach((opt, i) => {
+        const b = document.createElement("button");
+        b.className = "q-opt";
+        b.textContent = `${i + 1}. ${opt}`;
+        b.onclick = () => {
+          if (qAnswered) return;
+          qAnswered = true;
+          const all = optsEl.querySelectorAll(".q-opt");
+          all[q.ans].classList.add("correct");
+          if (i === q.ans) {
+            qScore++;
+            document.getElementById("qScore").textContent = `점수 ${qScore}`;
+            document.getElementById("qFeedback").textContent = `⭕ 정답! (${q.exp})`;
+            document.getElementById("qFeedback").style.color = "var(--ok)";
+          } else {
+            b.classList.add("wrong");
+            document.getElementById("qFeedback").textContent = `❌ 아쉬워요! 정답은 ${q.ans + 1}번 (${q.exp})`;
+            document.getElementById("qFeedback").style.color = "var(--bad)";
+          }
+          nextBtn.style.display = "block";
+        };
+        optsEl.appendChild(b);
+      });
+    }
+
+    document.querySelectorAll('input[name="day-pick"]').forEach(radio => {
+      radio.addEventListener("change", () => {
+        const dNum = parseInt(radio.id.replace("day-", ""), 10);
+        const found = ALL_DAYS.find(x => x.day === dNum);
+        if (!found) return;
+        activeDayObj = found;
+        WORDS = activeDayObj.words;
+        SENTENCES = activeDayObj.sentences;
+        QUIZ = activeDayObj.quiz;
+        document.getElementById("day-menu-toggle").checked = false;
+        if (mode === "quiz") {
+          qIdx = 0; qScore = 0; renderQuiz();
+        } else {
+          deck = mode === "words" ? [...WORDS] : [...SENTENCES];
+          idx = 0; renderStudy();
+        }
+      });
+    });
+
+    cardEl.addEventListener("click", () => cardEl.classList.toggle("flipped"));
+    document.getElementById("prevBtn").addEventListener("click", () => { idx = (idx - 1 + deck.length) % deck.length; renderStudy(); });
+    document.getElementById("nextBtn").addEventListener("click", () => { idx = (idx + 1) % deck.length; renderStudy(); });
+    knownBtn.addEventListener("click", () => {
+      const key = `${activeDayObj.day}:${deck[idx].id}`;
+      if (known.has(key)) known.delete(key); else known.add(key);
+      renderStudy();
+    });
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      idx = 0; renderStudy();
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      deck = mode === "words" ? [...WORDS] : [...SENTENCES];
+      idx = 0; renderStudy();
+    });
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        if (mode === "quiz") {
+          studyView.style.display = "none";
+          quizView.style.display = "block";
+          qIdx = 0; qScore = 0;
+          renderQuiz();
+        } else {
+          quizView.style.display = "none";
+          studyView.style.display = "block";
+          deck = mode === "words" ? [...WORDS] : [...SENTENCES];
+          idx = 0;
+          renderStudy();
+        }
+      });
+    });
+
+    let touchX = null;
+    cardEl.addEventListener("touchstart", e => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+    cardEl.addEventListener("touchend", e => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 55) {
+        idx = dx < 0 ? (idx + 1) % deck.length : (idx - 1 + deck.length) % deck.length;
+        renderStudy();
+      }
+    }, { passive: true });
+
+    renderStudy();
+  </script>
+</body>
+</html>
