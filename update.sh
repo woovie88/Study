@@ -25,4 +25,4 @@ fi
 day=$(python3 -c "import json;print(json.load(open('$ws/downloads/japanese_days.json'))[-1]['day'])")
 git commit -q -m "Daily update: Day $day"
 git push -q origin main
-echo "published Day $day -> https://woovie88.github.io/study/"
+echo "published Day $day -> https://woovie88.github.io/Study/"
